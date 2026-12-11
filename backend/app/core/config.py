@@ -34,8 +34,14 @@ class Settings:
         return self.base_dir / "artifacts"
 
     @property
-    def db_path(self) -> Path:
+    def default_db_path(self) -> Path:
         return self.base_dir / "artifacts" / "demandwise_audit.db"
+
+    @property
+    def db_path(self) -> Path:
+        """Audit database location; override with DEMANDWISE_AUDIT_DB (used by the test suite)."""
+        override = os.getenv("DEMANDWISE_AUDIT_DB")
+        return Path(override) if override else self.default_db_path
 
     # CORS configuration for React frontend (Vite & Next/React ports)
     cors_origins: List[str] = field(

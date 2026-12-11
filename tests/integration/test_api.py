@@ -1,5 +1,7 @@
 """Integration tests for DemandWise FastAPI endpoints."""
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -129,3 +131,21 @@ def test_benchmark_endpoint():
     assert "models_benchmark" in data
     assert len(data["models_benchmark"]) >= 4
 
+
+
+def test_api_tests_use_a_temporary_audit_database():
+    """Guard: the suite must never write to the committed audit database."""
+    from pathlib import Path
+
+    from backend.app.core.config import settings
+    from backend.app.services.data_service import audit_logger
+
+    active = Path(audit_logger.db_path).resolve()
+    assert active != settings.default_db_path.resolve()
+    assert active == Path(os.environ["DEMANDWISE_AUDIT_DB"]).resolve()
+
+    before = client.get("/api/v1/monitoring/audit/verify").json()["total_records"]
+    client.post("/api/v1/forecasts", json={"series_name": "Total", "model_name": "naive", "horizon": 7})
+    after = client.get("/api/v1/monitoring/audit/verify").json()
+    assert after["total_records"] == before + 1
+    assert after["valid"]
