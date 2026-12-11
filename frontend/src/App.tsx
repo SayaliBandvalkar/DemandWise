@@ -4,7 +4,6 @@ import { Header } from './components/Header';
 
 import { ExecutiveOverview } from './pages/ExecutiveOverview';
 import { DataManagement } from './pages/DataManagement';
-import { HierarchyExplorer } from './pages/HierarchyExplorer';
 import { ForecastStudio } from './pages/ForecastStudio';
 import { ReconciliationLab } from './pages/ReconciliationLab';
 import { UncertaintyCalibration } from './pages/UncertaintyCalibration';
@@ -12,6 +11,10 @@ import { InventorySimulator } from './pages/InventorySimulator';
 import { ModelEvaluation } from './pages/ModelEvaluation';
 import { ExperimentsMonitoring } from './pages/ExperimentsMonitoring';
 import { AuditTrail } from './pages/AuditTrail';
+import { Login } from './pages/Login';
+import { UserAdmin } from './pages/UserAdmin';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { canSeePage } from './auth/access';
 
 const tabMetadata: Record<NavTab, { title: string; subtitle: string }> = {
   overview: {
@@ -20,11 +23,7 @@ const tabMetadata: Record<NavTab, { title: string; subtitle: string }> = {
   },
   data: {
     title: 'Data',
-    subtitle: 'Upload and check your sales data',
-  },
-  hierarchy: {
-    title: 'Hierarchy',
-    subtitle: 'How products and stores add up to the total',
+    subtitle: 'Upload, check and explore your sales data',
   },
   forecast: {
     title: 'Forecast',
@@ -54,11 +53,27 @@ const tabMetadata: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Audit Trail',
     subtitle: 'A tamper-proof record of every action',
   },
+  users: {
+    title: 'Users',
+    subtitle: 'Add, edit and remove the people who can sign in',
+  },
 };
 
-export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+export const App: React.FC = () => (
+  <AuthProvider>
+    <Shell />
+  </AuthProvider>
+);
+
+const Shell: React.FC = () => {
+  const { user } = useAuth();
+  const [requestedTab, setActiveTab] = useState<NavTab>('overview');
   const [navOpen, setNavOpen] = useState(false);
+
+  if (!user) return <Login />;
+
+  // A role that cannot use the requested page lands on the overview instead.
+  const activeTab: NavTab = canSeePage(user, requestedTab) ? requestedTab : 'overview';
 
   const selectTab = (tab: NavTab) => {
     setActiveTab(tab);
@@ -70,11 +85,9 @@ export const App: React.FC = () => {
   const renderActivePage = () => {
     switch (activeTab) {
       case 'overview':
-        return <ExecutiveOverview />;
+        return <ExecutiveOverview onNavigate={selectTab} />;
       case 'data':
         return <DataManagement />;
-      case 'hierarchy':
-        return <HierarchyExplorer />;
       case 'forecast':
         return <ForecastStudio />;
       case 'reconciliation':
@@ -89,8 +102,10 @@ export const App: React.FC = () => {
         return <ExperimentsMonitoring />;
       case 'audit':
         return <AuditTrail />;
+      case 'users':
+        return <UserAdmin />;
       default:
-        return <ExecutiveOverview />;
+        return <ExecutiveOverview onNavigate={selectTab} />;
     }
   };
 
@@ -102,7 +117,7 @@ export const App: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <Header title={currentMeta.title} subtitle={currentMeta.subtitle} onMenuClick={() => setNavOpen(true)} />
-        <main className="flex-1 min-w-0">
+        <main className="flex-1 min-w-0" key={user.username}>
           {renderActivePage()}
         </main>
       </div>

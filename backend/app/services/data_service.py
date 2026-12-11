@@ -11,9 +11,21 @@ from backend.app.core.config import settings
 from demandwise.data.generator import DatasetConfig, RetailDataGenerator
 from demandwise.data.validator import RetailDataValidator
 from demandwise.forecasting.hierarchy import HierarchyTree
-from demandwise.governance.audit import AuditLogger
+from demandwise.governance.audit import AuditLogger, AuditRecord
+from backend.app.core.security import current_user
 
-audit_logger = AuditLogger(db_path=str(settings.db_path))
+
+class UserAwareAuditLogger(AuditLogger):
+    """Audit logger that records the signed-in user as the actor of each event."""
+
+    def log_event(self, event_type, action, details, status="SUCCESS", actor=None) -> AuditRecord:  # type: ignore[override]
+        if actor is None:
+            user = current_user.get()
+            actor = f"{user.username} ({user.role_label})" if user else "DemandWise_Engine"
+        return super().log_event(event_type, action, details, status=status, actor=actor)
+
+
+audit_logger = UserAwareAuditLogger(db_path=str(settings.db_path))
 
 
 class DataService:

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { DataQualityResult, DatasetSummary } from '../types';
 import { ErrorBanner, LoadingBlock, errorMessage, notifyDatasetChanged } from '../components/Status';
+import { HierarchyOverview } from '../components/HierarchyOverview';
 import { UploadCloud, RefreshCw, CheckCircle2, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 
 const countCls = (n: number | undefined) => (n ? 'text-rose-400' : 'text-emerald-400');
@@ -265,6 +266,9 @@ export const DataManagement: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Dataset structure (formerly the Hierarchy page) */}
+      <HierarchyOverview />
     </div>
   );
 };

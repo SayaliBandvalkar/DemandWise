@@ -2,17 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { ReconciliationResponse } from '../types';
 import { EmptyState, ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
-import { Play, Loader2 } from 'lucide-react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
-import { chart, tooltipStyle } from '../theme';
+import { ArrowRight, CheckCircle2, Loader2, RefreshCw, XCircle } from 'lucide-react';
+
+const METHOD_INFO: Record<string, { name: string; desc: string }> = {
+  unreconciled: { name: 'No fix', desc: 'The raw forecasts, before any fixing' },
+  bottom_up: { name: 'Add up from items', desc: 'Forecast each product in each store, then add them up' },
+  top_down: { name: 'Split the total', desc: 'Forecast the total, then split it by past sales share' },
+  mint_shrink: { name: 'Smart blend', desc: 'Combine all levels, trusting the more reliable ones more' },
+};
 
 export const ReconciliationLab: React.FC = () => {
   const [data, setData] = useState<ReconciliationResponse | null>(null);
@@ -41,122 +38,148 @@ export const ReconciliationLab: React.FC = () => {
   }, [runReconciliation]);
 
   const isStale = !!ranWith && (ranWith.model !== baseModel || ranWith.horizon !== horizon);
-  const prettyMethod = (m: string) =>
-    ({ unreconciled: 'Unreconciled', bottom_up: 'Bottom-Up', top_down: 'Top-Down', mint_shrink: 'MinT Shrink' } as Record<string, string>)[m] ??
-    m.replace(/_/g, ' ');
+  const prettyMethod = (m: string) => METHOD_INFO[m]?.name ?? m.replace(/_/g, ' ');
+
+  // The plain-English answer: the most accurate method that makes every level add up.
+  const raw = data?.methods.find((m) => m.method === 'unreconciled');
+  const best = [...(data?.methods ?? [])]
+    .filter((m) => m.is_coherent)
+    .sort((a, b) => a.total_series_mae - b.total_series_mae)[0];
+
+  const fmt = (n: number) => Math.round(n).toLocaleString();
+  const improvement = raw && best && raw.total_series_mae > 0 ? ((raw.total_series_mae - best.total_series_mae) / raw.total_series_mae) * 100 : 0;
+  // Fixes first (most accurate on top), the raw forecasts last as the reference.
+  const ranked = [...(data?.methods ?? [])].sort(
+    (a, b) => Number(a.method === 'unreconciled') - Number(b.method === 'unreconciled') || a.total_series_mae - b.total_series_mae
+  );
+  const maxErr = Math.max(1, ...ranked.map((m) => m.total_series_mae));
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
-      {/* Controls */}
-      <div className="card p-5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <p className="text-xs text-muted max-w-md">
-          Forecasts made separately for each store and product rarely add up to the total. Each method below fixes that.
-        </p>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <select
-            aria-label="Forecast model"
-            value={baseModel}
-            onChange={(e) => setBaseModel(e.target.value)}
-            className="bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg"
-          >
-            <option value="lightgbm">LightGBM</option>
-            <option value="exponential_smoothing">Exponential Smoothing</option>
-            <option value="seasonal_naive">Seasonal Naive</option>
-            <option value="naive">Naive</option>
-          </select>
-          <label className="flex items-center space-x-2 text-xs text-fg-soft">
-            <span>Days ahead</span>
-            <select
-              value={horizon}
-              onChange={(e) => setHorizon(Number(e.target.value))}
-              className="bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg"
-            >
-              {[7, 14, 21, 28].map((h) => (
-                <option key={h} value={h}>
-                  {h}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            onClick={() => runReconciliation(baseModel, horizon)}
-            disabled={loading}
-            className="px-4 py-2.5 rounded-xl btn-gloss font-semibold text-xs flex items-center gap-2 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            <span>{loading ? 'Running…' : 'Run'}</span>
-          </button>
-        </div>
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+      {/* Settings */}
+      <div className="flex flex-wrap items-center gap-3 text-xs text-fg-soft">
+        <span>Forecast model</span>
+        <select
+          aria-label="Forecast model"
+          value={baseModel}
+          onChange={(e) => setBaseModel(e.target.value)}
+          className="bg-surface border border-line rounded-lg px-3 py-2 text-xs text-fg"
+        >
+          <option value="lightgbm">LightGBM</option>
+          <option value="exponential_smoothing">Exponential Smoothing</option>
+          <option value="seasonal_naive">Seasonal Naive</option>
+          <option value="naive">Naive</option>
+        </select>
+        <span>Days ahead</span>
+        <select
+          aria-label="Days ahead"
+          value={horizon}
+          onChange={(e) => setHorizon(Number(e.target.value))}
+          className="bg-surface border border-line rounded-lg px-3 py-2 text-xs text-fg"
+        >
+          {[7, 14, 21, 28].map((h) => (
+            <option key={h} value={h}>
+              {h}
+            </option>
+          ))}
+        </select>
+        <button
+          onClick={() => runReconciliation(baseModel, horizon)}
+          disabled={loading}
+          className="px-4 py-2 rounded-lg btn-gloss font-semibold text-xs flex items-center gap-2 disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+          <span>{loading ? 'Updating…' : 'Update'}</span>
+        </button>
+        {isStale && !loading && <span className="text-amber-400">Settings changed — press Update</span>}
       </div>
 
       {error && <ErrorBanner message={error} onRetry={() => runReconciliation(baseModel, horizon)} onDismiss={() => setError(null)} />}
-      {isStale && !loading && (
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
-          Settings changed — click <strong>Run</strong> to update. Showing {ranWith!.model.replace(/_/g, ' ')}, {ranWith!.horizon} days.
+      {!data && loading && <LoadingBlock message="Forecasting every level and fixing the totals…" />}
+      {!data && !loading && !error && (
+        <div className="card rounded-xl">
+          <EmptyState title="No results yet." />
         </div>
       )}
 
-      {/* Comparative Matrix Table */}
-      <div className="card p-5 sm:p-6 rounded-xl space-y-4">
-        <h3 className="text-sm font-semibold text-fg">
-          Methods compared
-          {data && <span className="text-muted font-normal"> · {data.base_model} · {data.horizon} days</span>}
-        </h3>
+      {data && raw && best && (
+        <div className={`space-y-6 transition-opacity ${loading ? 'opacity-50' : ''}`}>
+          {/* The problem and the fix, in one picture */}
+          <div className="card p-6 sm:p-8 rounded-2xl">
+            <h2 className="text-xl sm:text-2xl text-fg">Do the store forecasts add up to the total?</h2>
+            <p className="text-sm text-muted mt-1">
+              Each store and product is forecast on its own, so their sum rarely matches the company total. This page fixes that.
+            </p>
 
-        {!data && loading && <LoadingBlock message="Forecasting every level and reconciling…" />}
-        {!data && !loading && !error && <EmptyState title="No reconciliation results yet." />}
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-4">
+              <div className="rounded-xl bg-rose-500/10 border border-rose-500/25 p-5">
+                <div className="flex items-center gap-2 text-rose-400 text-sm font-semibold">
+                  <XCircle className="w-4 h-4" /> Before
+                </div>
+                <div className="font-serif text-4xl text-fg mt-2">{fmt(raw.max_coherence_error)} units</div>
+                <div className="text-sm text-fg-soft mt-1">missing or extra — the parts did not add up to the total</div>
+              </div>
+              <ArrowRight className="w-6 h-6 text-muted mx-auto rotate-90 md:rotate-0" />
+              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-5">
+                <div className="flex items-center gap-2 text-emerald-400 text-sm font-semibold">
+                  <CheckCircle2 className="w-4 h-4" /> After
+                </div>
+                <div className="font-serif text-4xl text-fg mt-2">0 units</div>
+                <div className="text-sm text-fg-soft mt-1">every store, region and product adds up exactly</div>
+              </div>
+            </div>
 
-        {data && (
-        <div className={`overflow-x-auto transition-opacity ${loading ? 'opacity-50' : ''}`}>
-          <table className="w-full text-left text-[13px]">
-            <thead className="text-muted text-[11px] uppercase tracking-label border-b border-line">
-              <tr>
-                <th className="p-3 font-medium">Method</th>
-                <th className="p-3 font-medium">Adds up</th>
-                <th className="p-3 font-medium" title="Largest gap between a level and the sum of its parts">Largest gap</th>
-                <th className="p-3 font-medium" title="Mean absolute error of the total">Total error</th>
-                <th className="p-3 font-medium" title="Mean absolute error per product × store">Item error</th>
-                <th className="p-3 font-medium" title="WAPE of the total">Error %</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {data?.methods.map((row) => (
-                <tr key={row.method} className="hover:bg-surface-2">
-                  <td className="p-3 font-semibold text-fg">{prettyMethod(row.method)}</td>
-                  <td className="p-3">
-                    <span className={row.is_coherent ? 'text-emerald-400' : 'text-rose-400'}>
-                      {row.is_coherent ? 'Yes' : 'No'}
-                    </span>
-                  </td>
-                  <td className={`p-3 tabular-nums ${row.max_coherence_error > 0.001 ? 'text-rose-400' : 'text-fg-soft'}`}>
-                    {row.max_coherence_error > 0.001 ? row.max_coherence_error.toFixed(2) : '0'}
-                  </td>
-                  <td className="p-3 text-fg">{row.total_series_mae.toFixed(2)}</td>
-                  <td className="p-3 text-fg">{row.avg_bottom_mae.toFixed(2)}</td>
-                  <td className="p-3 text-fg">{row.total_wape_pct.toFixed(1)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        )}
-      </div>
+            <p className="mt-6 text-sm text-fg-soft leading-relaxed">
+              Fixed with <strong className="text-fg">{prettyMethod(best.method)}</strong>.{' '}
+              {improvement > 0.5 ? (
+                <>
+                  It also made the company-wide forecast <strong className="text-fg">{improvement.toFixed(0)}% more accurate</strong>{' '}
+                  (off by {fmt(best.total_series_mae)} units a day instead of {fmt(raw.total_series_mae)}).
+                </>
+              ) : (
+                <>The company-wide forecast is off by about {fmt(best.total_series_mae)} units a day.</>
+              )}
+            </p>
+          </div>
 
-      {/* Chart */}
-      {data && (
-        <div className="card p-5 sm:p-6 rounded-xl space-y-4">
-          <h3 className="text-sm font-semibold text-fg">Total error by method <span className="font-normal text-muted">· lower is better</span></h3>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.methods}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} opacity={0.5} vertical={false} />
-                <XAxis dataKey="method" stroke={chart.axis} fontSize={11} tickFormatter={prettyMethod} />
-                <YAxis stroke={chart.axis} fontSize={11} />
-                <Tooltip contentStyle={tooltipStyle} labelFormatter={(m) => prettyMethod(String(m))} formatter={(v) => [Number(v).toFixed(2), 'Total error']} />
-                <Bar dataKey="total_series_mae" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={64} />
-              </BarChart>
-            </ResponsiveContainer>
+          {/* Compare the fixes */}
+          <div className="card p-6 sm:p-8 rounded-2xl">
+            <h2 className="text-lg text-fg">Which fix works best?</h2>
+            <p className="text-sm text-muted mt-1">
+              Shorter bar = closer to real sales. The number is how far the company total was off, on average, per day.
+            </p>
+
+            <ul className="mt-6 space-y-5">
+              {ranked.map((m) => {
+                const isBest = m.method === best.method;
+                const isRaw = m.method === 'unreconciled';
+                return (
+                  <li key={m.method}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-sm font-semibold ${isRaw ? 'text-muted' : 'text-fg'}`}>{prettyMethod(m.method)}</span>
+                        {isBest && <span className="text-[11px] px-2 py-0.5 rounded-full btn-gloss">Best</span>}
+                        {!m.is_coherent && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full border border-rose-500/30 text-rose-400">Doesn't add up</span>
+                        )}
+                      </div>
+                      <span className="text-sm tabular-nums text-fg">{fmt(m.total_series_mae)} units off</span>
+                    </div>
+                    <div className="text-xs text-muted mt-0.5">{METHOD_INFO[m.method]?.desc}</div>
+                    <div className="mt-2 h-2.5 rounded-full bg-surface-2 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${isBest ? 'bg-accent' : isRaw ? 'bg-subtle' : 'bg-sage'}`}
+                        style={{ width: `${(m.total_series_mae / maxErr) * 100}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <p className="mt-6 text-xs text-subtle">
+              Tested on the last {data.horizon} days, which the model did not see, using {data.base_model} forecasts.
+            </p>
           </div>
         </div>
       )}

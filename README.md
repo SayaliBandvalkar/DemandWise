@@ -48,7 +48,7 @@ cd D:\demandwise
 # python -m pip install -r requirements.txt
 # python -m pip install -e . --no-deps
 
-# 2. Run the automated Pytest suite (35/35 passing)
+# 2. Run the automated Pytest suite (75/75 passing)
 python -m pytest -v
 
 # 3. Launch the FastAPI Backend Server
@@ -78,6 +78,19 @@ npm run dev
 ```
 
 - **React Web Application:** `http://localhost:5173`
+
+#### Sign-in and users
+
+Every API call except `/health` and `/auth/*` needs a signed-in user. There are no shared demo accounts: each person signs in with their own username and password.
+
+- **First administrator.** The first time the backend starts, it creates the administrator `demandwise`. It takes the password from `DEMANDWISE_ADMIN_PASSWORD`. If that is not set, it generates a random password and saves it in `artifacts/.demandwise_admin_password`. Sign in, then change the password from the Users page and delete that file.
+- **Users page (administrators only).** Add, edit and delete accounts, reset passwords, and choose each account's role: **Administrator** or **User**. Users can use every planning page. Only administrators see the Users page; the `/users` API answers 404 to everyone else.
+- **Storage.** Accounts are kept in `artifacts/demandwise_users.db` (SQLite; set `DEMANDWISE_USERS_DB` to move it). Passwords are stored only as salted PBKDF2-SHA256 hashes. A new password or role signs that person out everywhere, and deleting an account ends its sessions at once.
+- `DEMANDWISE_SECRET_KEY`: the key that signs sign-in tokens. If it is not set, a random key is created in `artifacts/.demandwise_secret`.
+
+The user database, the admin password file and the signing key are all git-ignored.
+
+The Overview page shows the six-step planning workflow and who did each step: load data → forecast → reconcile → check ranges → compare stock policies → approve a policy. Every action is recorded in the Audit Trail under the name of the user who did it.
 
 ---
 

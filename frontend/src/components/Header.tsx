@@ -53,7 +53,9 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, onMenuClick }) 
       : { cls: 'border-line text-muted', icon: <ShieldCheck className="w-3.5 h-3.5" />, text: 'Validating…' };
 
   return (
-    <header className="bg-bg/90 backdrop-blur-md border-b border-line px-4 sm:px-6 lg:px-10 h-16 lg:h-[76px] flex items-center justify-between gap-3 sticky top-0 z-30">
+    <header className="bg-bg/90 backdrop-blur-md border-b border-line sticky top-0 z-30">
+      {/* Same width and padding as the page content, so the title lines up with it */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[76px] flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onMenuClick}
@@ -87,6 +89,7 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, onMenuClick }) 
           {badge.icon}
           <span className="hidden sm:inline">{badge.text}</span>
         </div>
+      </div>
       </div>
     </header>
   );

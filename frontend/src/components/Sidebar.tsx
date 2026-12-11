@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { Logo } from './Logo';
+import { useAuth } from '../auth/AuthContext';
+import { canSeePage } from '../auth/access';
 import {
   Activity,
-  Layers,
   Database,
   TrendingUp,
   Scale,
@@ -12,20 +13,22 @@ import {
   Award,
   ShieldAlert,
   FileCheck2,
+  LogOut,
+  UserCog,
   X,
 } from 'lucide-react';
 
 export type NavTab =
   | 'overview'
   | 'data'
-  | 'hierarchy'
   | 'forecast'
   | 'reconciliation'
   | 'uncertainty'
   | 'inventory'
   | 'evaluation'
   | 'monitoring'
-  | 'audit';
+  | 'audit'
+  | 'users';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -46,7 +49,6 @@ const navGroups: { heading: string; items: { id: NavTab; label: string; icon: Re
     heading: 'Data',
     items: [
       { id: 'data', label: 'Data', icon: <Database className={ICON} strokeWidth={1.75} /> },
-      { id: 'hierarchy', label: 'Hierarchy', icon: <Layers className={ICON} strokeWidth={1.75} /> },
     ],
   },
   {
@@ -71,11 +73,21 @@ const navGroups: { heading: string; items: { id: NavTab; label: string; icon: Re
       { id: 'audit', label: 'Audit Trail', icon: <FileCheck2 className={ICON} strokeWidth={1.75} /> },
     ],
   },
+  {
+    // Administrators only: hidden from everyone else by canSeePage.
+    heading: 'Admin',
+    items: [{ id: 'users', label: 'Users', icon: <UserCog className={ICON} strokeWidth={1.75} /> }],
+  },
 ];
 
 const HEALTH_POLL_MS = 30_000;
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, open = false, onClose }) => {
+  const { user, signOut } = useAuth();
+  // Only the pages this user can open (the Admin group is for administrators).
+  const visibleGroups = navGroups
+    .map((g) => ({ ...g, items: g.items.filter((i) => canSeePage(user, i.id)) }))
+    .filter((g) => g.items.length > 0);
   const [backend, setBackend] = useState<{ state: 'checking' | 'up' | 'down'; version?: string }>({ state: 'checking' });
 
   useEffect(() => {
@@ -141,7 +153,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, open =
 
         {/* Navigation */}
         <nav className="px-3 py-5 space-y-6" aria-label="Main">
-          {navGroups.map((group) => (
+          {visibleGroups.map((group) => (
             <div key={group.heading}>
               <div className="px-3 mb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-nav-muted/80">{group.heading}</div>
               <div className="space-y-0.5">
@@ -174,6 +186,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, open =
         </nav>
       </div>
 
+      <div>
+      {/* Signed-in user */}
+      {user && (
+        <div className="mx-3 mb-3 p-3 rounded-xl bg-nav-fg/[0.06] flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-nav-accent/20 text-nav-accent flex items-center justify-center text-sm font-semibold shrink-0">
+            {user.name.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] text-nav-fg truncate">{user.name}</div>
+            <div className="text-[11px] text-nav-muted truncate">{user.role_label}</div>
+          </div>
+          <button
+            onClick={signOut}
+            className="p-2 rounded-md text-nav-muted hover:text-nav-fg hover:bg-nav-fg/10"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Backend status */}
       <div className="px-6 py-4 border-t border-nav-fg/10 flex items-center justify-between text-[11px]">
         <span className="flex items-center gap-2 text-nav-muted">
@@ -183,6 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, open =
         <span className="font-mono text-nav-muted/80" title={`FastAPI backend ${backend.state}`}>
           {statusText}
         </span>
+      </div>
       </div>
     </aside>
     </>

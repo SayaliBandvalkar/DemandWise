@@ -8,6 +8,10 @@ from fastapi.testclient import TestClient
 from backend.app.main import app
 
 client = TestClient(app)
+# Every API route except sign-in needs a signed-in user; the admin role may do everything.
+_login = client.post("/api/v1/auth/login", json={"username": "sayali", "password": "test-admin-password"})
+assert _login.status_code == 200, _login.text
+client.headers.update({"Authorization": f"Bearer {_login.json()['access_token']}"})
 
 
 def test_root_endpoint():

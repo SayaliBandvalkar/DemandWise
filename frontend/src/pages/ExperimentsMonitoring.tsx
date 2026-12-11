@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { AblationStressRow, BenchmarkResults, DriftResponse, HierarchySummary } from '../types';
 import { BenchmarkStaleNotice } from '../components/BenchmarkStaleNotice';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
+import { formatINR } from '../format';
 
 const errorMessage = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
@@ -12,7 +13,7 @@ const policyLabel = (p: string) =>
   ] ?? p;
 
 const formatCost = (v: number | undefined) =>
-  v === undefined || v === null ? '—' : `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  v === undefined || v === null ? '—' : formatINR(Number(v), 2);
 
 export const ExperimentsMonitoring: React.FC = () => {
   const [seriesName, setSeriesName] = useState('Total');

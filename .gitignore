@@ -52,3 +52,8 @@ htmlcov/
 # Temporary archives
 *.zip
 !DemandWise_MDS07_Final.zip
+
+# Locally generated token-signing key (see backend/app/core/security.py)
+artifacts/.demandwise_secret
+artifacts/.demandwise_admin_password*
+artifacts/demandwise_users.db

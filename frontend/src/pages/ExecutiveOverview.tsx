@@ -4,9 +4,12 @@ import { BenchmarkResults, DatasetSummary, HierarchySummary, MonthlyTrendPoint }
 import { KpiCard } from '../components/KpiCard';
 import { ErrorBanner, LoadingBlock, errorMessage, DATASET_CHANGED_EVENT } from '../components/Status';
 import { BenchmarkStaleNotice } from '../components/BenchmarkStaleNotice';
-import { Activity, DollarSign, Package, AlertTriangle } from 'lucide-react';
+import { WorkflowCard } from '../components/WorkflowCard';
+import type { NavTab } from '../components/Sidebar';
+import { Activity, IndianRupee, Package, AlertTriangle } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { chart, tooltipStyle } from '../theme';
+import { formatINR } from '../format';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -22,9 +25,9 @@ const monthLabel = (p: MonthlyTrendPoint) => {
 };
 
 const fmtInt = (n: number) => Math.round(n).toLocaleString();
-const fmtMoney = (n: number) => `$${Math.round(n).toLocaleString()}`;
+const fmtMoney = (n: number) => formatINR(Math.round(n));
 
-export const ExecutiveOverview: React.FC = () => {
+export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
   const [summary, setSummary] = useState<DatasetSummary | null>(null);
   const [trend, setTrend] = useState<MonthlyTrendPoint[] | null>(null);
   const [hierarchy, setHierarchy] = useState<HierarchySummary | null>(null);
@@ -87,6 +90,7 @@ export const ExecutiveOverview: React.FC = () => {
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
       {errors.length > 0 && <ErrorBanner message={`Some data could not be loaded — ${errors.join(' · ')}`} onRetry={load} />}
+      <WorkflowCard onNavigate={onNavigate} />
       <BenchmarkStaleNotice benchmarks={benchmarks} hierarchy={hierarchy} />
 
       {/* KPI Cards Row */}
@@ -107,7 +111,7 @@ export const ExecutiveOverview: React.FC = () => {
           value={summary ? fmtMoney(summary.total_revenue) : '—'}
           delta={summary ? `${summary.gross_margin_pct.toFixed(1)}% gross margin` : undefined}
           deltaType={summary && summary.gross_margin_pct >= 0 ? 'positive' : 'negative'}
-          icon={<DollarSign className="w-4 h-4" />}
+          icon={<IndianRupee className="w-4 h-4" />}
         />
         <KpiCard
           label="Forecast mismatch"

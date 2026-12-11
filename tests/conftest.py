@@ -15,6 +15,12 @@ from pathlib import Path
 
 _AUDIT_TMP_DIR = Path(tempfile.mkdtemp(prefix="demandwise_test_audit_"))
 os.environ["DEMANDWISE_AUDIT_DB"] = str(_AUDIT_TMP_DIR / "audit.db")
+# Fixed signing key so tests never create artifacts/.demandwise_secret.
+os.environ.setdefault("DEMANDWISE_SECRET_KEY", "test-only-secret-key")
+# Throwaway account database with a known first administrator.
+os.environ["DEMANDWISE_USERS_DB"] = str(_AUDIT_TMP_DIR / "users.db")
+os.environ["DEMANDWISE_ADMIN_USERNAME"] = "sayali"
+os.environ["DEMANDWISE_ADMIN_PASSWORD"] = "test-admin-password"
 
 
 def pytest_unconfigure(config):

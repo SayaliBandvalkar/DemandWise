@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
+import { formatINR } from '../format';
 import { HierarchySummary, InventorySimResponse } from '../types';
-import { Loader2, Play, ShieldAlert, ShieldCheck, TrendingUp, Settings2 } from 'lucide-react';
+import { CheckCircle2, Loader2, Play, ShieldAlert, ShieldCheck, TrendingUp, Settings2 } from 'lucide-react';
 import {
   Line,
   XAxis,
@@ -54,6 +55,29 @@ export const InventorySimulator: React.FC = () => {
   const [data, setData] = useState<InventorySimResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [approving, setApproving] = useState<string | null>(null);
+  const [approved, setApproved] = useState<{ policy: string; actor: string; timestamp: string } | null>(null);
+  const [approveError, setApproveError] = useState<string | null>(null);
+
+  const handleApprove = async (p: InventorySimResponse['policies_summary'][number]) => {
+    setApproving(p.policy);
+    setApproveError(null);
+    try {
+      const res = await api.recordDecision({
+        sku_id: skuId,
+        store_id: storeId,
+        policy: p.policy as 'Baseline' | 'Forecast Driven' | 'Uncertainty Aware',
+        target_service_level: serviceLevel,
+        total_cost: p.total_cost,
+        fill_rate_pct: p.fill_rate_pct,
+      });
+      setApproved({ policy: p.policy, actor: res.actor, timestamp: res.timestamp });
+    } catch (e) {
+      setApproveError(e instanceof Error && e.message ? e.message : 'Could not record the approval');
+    } finally {
+      setApproving(null);
+    }
+  };
 
   const handleSimulate = async () => {
     setLoading(true);
@@ -70,6 +94,7 @@ export const InventorySimulator: React.FC = () => {
         ordering_cost: orderingCost,
       });
       setData(res);
+      setApproved(null);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Simulation failed');
     } finally {
@@ -179,8 +204,8 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Storage cost ($/unit/day)</span>
-              <span className="text-accent font-mono">${holdingCost.toFixed(2)}</span>
+              <span>Storage cost (₹/unit/day)</span>
+              <span className="text-accent font-mono">{formatINR(holdingCost, 2)}</span>
             </div>
             <input
               type="range"
@@ -195,8 +220,8 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Lost-sale cost ($/unit)</span>
-              <span className="text-rose-400 font-mono">${stockoutPenalty.toFixed(2)}</span>
+              <span>Lost-sale cost (₹/unit)</span>
+              <span className="text-rose-400 font-mono">{formatINR(stockoutPenalty, 2)}</span>
             </div>
             <input
               type="range"
@@ -211,8 +236,8 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Cost per order ($)</span>
-              <span className="text-accent font-mono">${orderingCost.toFixed(2)}</span>
+              <span>Cost per order (₹)</span>
+              <span className="text-accent font-mono">{formatINR(orderingCost, 2)}</span>
             </div>
             <input
               type="range"
@@ -255,7 +280,7 @@ export const InventorySimulator: React.FC = () => {
                   </div>
 
                   <div className="font-serif text-[26px] leading-tight text-fg mb-4">
-                    ${p.total_cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatINR(p.total_cost, 2)}
                     <span className="font-sans text-xs font-normal text-muted block mt-1">Total cost</span>
                   </div>
 
@@ -275,10 +300,39 @@ export const InventorySimulator: React.FC = () => {
                       <span className="tabular-nums text-fg">{p.orders_placed}</span>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleApprove(p)}
+                    disabled={approving !== null}
+                    className={`mt-5 w-full px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60 ${
+                      approved?.policy === p.policy ? 'btn-soft' : isUncertainty ? 'btn-gloss' : 'btn-soft'
+                    }`}
+                  >
+                    {approving === p.policy ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : approved?.policy === p.policy ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : null}
+                    {approved?.policy === p.policy ? 'Approved' : 'Approve this policy'}
+                  </button>
                 </div>
               );
             })}
           </div>
+
+          {approved && (
+            <div className="card p-4 rounded-xl flex items-start gap-3 text-sm text-fg-soft">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>
+                <span className="text-fg font-medium">{approved.policy}</span> approved for {skuId} at {storeId} by{' '}
+                {approved.actor} on {new Date(approved.timestamp).toLocaleString()}. It is saved in the Audit Trail.
+              </span>
+            </div>
+          )}
+          {approveError && (
+            <div className="card p-4 rounded-xl text-sm text-rose-400">{approveError}</div>
+          )}
 
           {/* Daily Trajectory Recharts Chart */}
           <div className="card p-5 sm:p-6 rounded-xl space-y-4">
