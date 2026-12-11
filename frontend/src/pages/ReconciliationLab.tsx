@@ -91,7 +91,7 @@ export const ReconciliationLab: React.FC = () => {
           <button
             onClick={() => runReconciliation(baseModel, horizon)}
             disabled={loading}
-            className="px-4 py-2.5 rounded-xl bg-accent text-on-accent font-bold text-xs flex items-center space-x-2 hover:bg-accent/90 transition disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl btn-gloss font-bold text-xs flex items-center space-x-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
             <span>{loading ? 'Reconciling...' : 'Run Reconciliation'}</span>

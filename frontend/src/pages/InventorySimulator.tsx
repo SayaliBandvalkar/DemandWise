@@ -99,7 +99,7 @@ export const InventorySimulator: React.FC = () => {
         <button
           onClick={handleSimulate}
           disabled={loading}
-          className="px-5 py-2.5 rounded-xl bg-accent text-on-accent font-bold text-xs flex items-center space-x-2 hover:bg-accent/90 transition disabled:opacity-50"
+          className="px-5 py-2.5 rounded-xl btn-gloss font-bold text-xs flex items-center space-x-2 disabled:opacity-50"
         >
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
           <span>{loading ? 'Simulating Policy Runs...' : 'Run Simulation'}</span>
@@ -318,12 +318,6 @@ export const InventorySimulator: React.FC = () => {
             <div className="h-80 w-full pt-4">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.daily_trajectory}>
-                  <defs>
-                    <linearGradient id="stockGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={chart.primary} stopOpacity={0.4} />
-                      <stop offset="95%" stopColor={chart.primary} stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
                   <XAxis dataKey="date" stroke={chart.axis} tick={{ fontSize: 10 }} />
                   <YAxis stroke={chart.axis} tick={{ fontSize: 10 }} />
@@ -336,8 +330,8 @@ export const InventorySimulator: React.FC = () => {
                     dataKey="ending_stock"
                     name="On-Hand Ending Stock"
                     stroke={chart.primary}
-                    fillOpacity={1}
-                    fill="url(#stockGrad)"
+                    fillOpacity={0.16}
+                    fill={chart.primary}
                     strokeWidth={2}
                   />
                   <Line

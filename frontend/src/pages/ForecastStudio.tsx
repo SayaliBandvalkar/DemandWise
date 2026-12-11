@@ -92,7 +92,7 @@ export const ForecastStudio: React.FC = () => {
           <button
             onClick={() => handleRunForecast(selectedSeries, selectedModel, horizon)}
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-accent to-accent-strong text-on-accent font-bold text-xs flex items-center space-x-2 shadow-lg hover:brightness-110 transition disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl btn-gloss font-bold text-xs flex items-center space-x-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
             <span>{loading ? 'Forecasting...' : 'Run Forecast Model'}</span>

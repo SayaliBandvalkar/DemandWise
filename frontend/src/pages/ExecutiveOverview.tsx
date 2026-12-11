@@ -157,12 +157,6 @@ export const ExecutiveOverview: React.FC = () => {
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="accentArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={chart.primary} stopOpacity={0.18} />
-                    <stop offset="95%" stopColor={chart.primary} stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} opacity={0.5} />
                 <XAxis dataKey="label" stroke={chart.axis} fontSize={11} />
                 <YAxis
@@ -177,7 +171,7 @@ export const ExecutiveOverview: React.FC = () => {
                     `${item?.payload?.days ?? '?'} days of data`,
                   ]}
                 />
-                <Area type="monotone" dataKey="units" stroke={chart.primary} strokeWidth={2.5} fillOpacity={1} fill="url(#accentArea)" />
+                <Area type="monotone" dataKey="units" stroke={chart.primary} strokeWidth={2.5} fillOpacity={0.14} fill={chart.primary} />
               </AreaChart>
             </ResponsiveContainer>
           )}

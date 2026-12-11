@@ -112,7 +112,7 @@ export const ExperimentsMonitoring: React.FC = () => {
           <button
             onClick={() => fetchDrift(seriesName)}
             disabled={driftLoading}
-            className="px-3 py-2 rounded-xl bg-surface-2 border border-line text-accent text-xs font-bold flex items-center space-x-1.5 hover:bg-surface-3 transition disabled:opacity-60"
+            className="px-3 py-2 rounded-xl btn-soft text-accent text-xs font-bold flex items-center space-x-1.5 disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${driftLoading ? 'animate-spin' : ''}`} />
             <span>Check</span>

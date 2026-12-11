@@ -21,6 +21,8 @@ export const LogoMark: React.FC<{ size?: number; className?: string; title?: str
     aria-hidden={title ? undefined : true}
   >
     <rect x="1" y="1" width="62" height="62" rx="16" fill="#3F5245" stroke="#F3EFE7" strokeOpacity="0.22" strokeWidth="1.5" />
+    {/* glossy top highlight */}
+    <path d="M17 3.6H47" stroke="#FFFFFF" strokeOpacity="0.32" strokeWidth="1.4" strokeLinecap="round" />
     <path
       d="M19 15.5H31C40.11 15.5 47.5 22.89 47.5 32S40.11 48.5 31 48.5H19V15.5Z"
       stroke="#F3EFE7"

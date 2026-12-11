@@ -114,7 +114,7 @@ export const DataManagement: React.FC = () => {
           <button
             onClick={handleGenerate}
             disabled={generating || uploading}
-            className="px-4 py-2.5 rounded-lg bg-surface-3 hover:bg-surface-3 border border-line text-accent text-xs font-semibold flex items-center space-x-2 transition disabled:opacity-50"
+            className="px-4 py-2.5 rounded-lg btn-soft text-accent text-xs font-semibold flex items-center space-x-2 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
             <span>{generating ? 'Generating…' : 'Generate Synthetic Sample'}</span>
@@ -144,8 +144,8 @@ export const DataManagement: React.FC = () => {
           <code>date, sku_id, category, store_id, region, units_sold, unit_price, unit_cost</code>
         </p>
         <label
-          className={`mt-4 inline-block px-4 py-2 rounded-lg bg-accent text-on-accent text-xs font-bold transition ${
-            uploading || generating ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-accent/90'
+          className={`mt-4 inline-block px-4 py-2 rounded-lg btn-gloss text-xs font-bold ${
+            uploading || generating ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
           }`}
         >
           {uploading ? 'Uploading & validating…' : 'Browse CSV File'}

@@ -95,7 +95,7 @@ export const AuditTrail: React.FC = () => {
             onClick={exportToJson}
             disabled={filteredLogs.length === 0}
             title={selectedFilter === 'ALL' ? 'Export all loaded records' : `Export ${selectedFilter} records`}
-            className="px-3.5 py-2 rounded-xl bg-surface-2 border border-line text-fg-soft text-xs font-semibold flex items-center space-x-2 hover:bg-surface-3 transition disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl btn-soft text-fg-soft text-xs font-semibold flex items-center space-x-2 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5 text-accent" />
             <span>Export JSON Ledger</span>
@@ -104,7 +104,7 @@ export const AuditTrail: React.FC = () => {
           <button
             onClick={fetchLogs}
             disabled={loading}
-            className="px-3.5 py-2 rounded-xl bg-accent text-on-accent text-xs font-bold flex items-center space-x-1.5 hover:bg-accent/90 transition disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl btn-gloss text-xs font-bold flex items-center space-x-1.5 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh Ledger</span>
@@ -235,8 +235,8 @@ export const AuditTrail: React.FC = () => {
               onClick={() => setSelectedFilter(type)}
               className={`px-3 py-1.5 rounded-lg font-mono text-xs transition ${
                 selectedFilter === type
-                  ? 'bg-accent text-on-accent font-bold'
-                  : 'bg-surface-2 text-muted hover:text-fg border border-line'
+                  ? 'btn-gloss font-bold'
+                  : 'btn-soft text-muted hover:text-fg'
               }`}
             >
               {type}
@@ -403,7 +403,7 @@ export const AuditTrail: React.FC = () => {
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setSelectedLog(null)}
-                className="px-4 py-2 rounded-xl bg-surface-2 border border-line text-fg text-xs hover:bg-surface-3 transition"
+                className="px-4 py-2 rounded-xl btn-soft text-fg text-xs"
               >
                 Close
               </button>
