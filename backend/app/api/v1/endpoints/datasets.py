@@ -10,6 +10,7 @@ from backend.app.schemas.dataset import (
     DataQualityResponse,
     DatasetSummaryResponse,
     GenerateDemoRequest,
+    MonthlyTrendPoint,
 )
 from backend.app.services.data_service import DataService
 
@@ -25,6 +26,7 @@ def get_current_dataset_summary():
     zero_count = int((df["units_sold"] == 0).sum())
     total_rev = float((df["units_sold"] * df["unit_price"]).sum())
     total_units = float(df["units_sold"].sum())
+    total_cost = float((df["units_sold"] * df["unit_cost"]).sum())
 
     return DatasetSummaryResponse(
         name="retail_hierarchical_dataset",
@@ -39,7 +41,29 @@ def get_current_dataset_summary():
         zero_demand_percentage=round((zero_count / max(1, len(df))) * 100.0, 2),
         total_revenue=round(total_rev, 2),
         total_units=round(total_units, 1),
+        source_name=DataService.source_name,
+        total_cost=round(total_cost, 2),
+        gross_margin_pct=round((total_rev - total_cost) / total_rev * 100.0, 2) if total_rev else 0.0,
     )
+
+
+@router.get("/trend", response_model=List[MonthlyTrendPoint])
+def get_monthly_trend():
+    """Monthly total units sold and revenue across the whole hierarchy."""
+    df = DataService.load_dataset()
+    tmp = df.assign(
+        month=df["date"].dt.to_period("M").astype(str),
+        revenue=df["units_sold"] * df["unit_price"],
+    )
+    grouped = tmp.groupby("month").agg(
+        units=("units_sold", "sum"),
+        revenue=("revenue", "sum"),
+        days=("date", "nunique"),
+    )
+    return [
+        MonthlyTrendPoint(month=m, units=round(float(r.units), 1), revenue=round(float(r.revenue), 2), days=int(r.days))
+        for m, r in grouped.iterrows()
+    ]
 
 
 @router.get("/quality", response_model=DataQualityResponse)

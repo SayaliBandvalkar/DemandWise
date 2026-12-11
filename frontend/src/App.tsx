@@ -51,8 +51,8 @@ const tabMetadata: Record<NavTab, { title: string; subtitle: string }> = {
     subtitle: 'PSI distribution shift surveillance and stress-test ablation experiments',
   },
   audit: {
-    title: 'Cryptographic Governance & Audit Trail',
-    subtitle: 'SHA-256 tamper-evident compliance ledger of all system operations',
+    title: 'Governance & Audit Trail',
+    subtitle: 'Append-only compliance log of system operations with per-record SHA-256 fingerprints',
   },
 };
 

@@ -47,9 +47,14 @@ class CalibrationService:
         point_pred = model.predict(h)
         residuals = model.residuals if model.residuals is not None else np.array([1.0])
 
-        # Calibration set for conformal prediction (last 14 days of train)
-        cal_actuals = y_train.values[-14:]
-        cal_preds = np.full(14, float(np.mean(cal_actuals)))
+        # Split conformal calibration: fit the same model on the training data
+        # minus a held-out calibration window, and score its out-of-sample
+        # predictions on that window.
+        cal_window = min(28, max(7, len(y_train) // 5))
+        cal_model = ForecastService.get_model_instance("lightgbm")
+        cal_model.fit(y_train.iloc[:-cal_window])
+        cal_actuals = y_train.values[-cal_window:]
+        cal_preds = np.asarray(cal_model.predict(cal_window), dtype=float)
 
         summary_metrics: List[CalibrationMetricRow] = []
 

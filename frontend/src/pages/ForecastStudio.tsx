@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { ForecastResponse } from '../types';
-import { TrendingUp, Play, CheckCircle2 } from 'lucide-react';
+import { ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
+import { TrendingUp, Play, CheckCircle2, Loader2 } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -21,32 +22,41 @@ export const ForecastStudio: React.FC = () => {
   const [horizon, setHorizon] = useState(14);
   const [forecastData, setForecastData] = useState<ForecastResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ranWith, setRanWith] = useState<{ series: string; model: string; horizon: number } | null>(null);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
 
-  useEffect(() => {
-    api.getHierarchySummary().then((h) => {
-      setAllSeries(h.all_series);
-    });
-    api.getModels().then((m) => {
-      setModels(m);
-    });
-    // Trigger initial forecast
-    handleRunForecast('Total', 'LightGBM', 14);
-  }, []);
-
-  const handleRunForecast = async (series: string, model: string, h: number) => {
+  const handleRunForecast = useCallback(async (series: string, model: string, h: number) => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.generateForecast(series, model, h);
       setForecastData(res);
-    } catch (err: any) {
-      alert(`Forecast generation failed: ${err.message}`);
+      setRanWith({ series, model, horizon: h });
+    } catch (err) {
+      setError(`Forecast generation failed: ${errorMessage(err)}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    Promise.all([api.getHierarchySummary(), api.getModels()])
+      .then(([h, m]) => {
+        setAllSeries(h.all_series);
+        if (m.length) setModels(m);
+      })
+      .catch((e) => setOptionsError(`Could not load series/model lists: ${errorMessage(e)}`));
+    // Initial forecast with the default selection
+    handleRunForecast('Total', 'LightGBM', 14);
+  }, [handleRunForecast]);
+
+  // Settings differ from what the chart currently shows
+  const isStale =
+    !!ranWith && (ranWith.series !== selectedSeries || ranWith.horizon !== horizon || ranWith.model !== selectedModel);
 
   // Merge historical tail and predictions for seamless charting
-  const chartData: any[] = [];
+  const chartData: { date: string; history?: number; actual?: number | null; forecast?: number }[] = [];
   if (forecastData) {
     forecastData.historical_tail.forEach((h) => {
       chartData.push({
@@ -83,7 +93,7 @@ export const ForecastStudio: React.FC = () => {
             disabled={loading}
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan to-cyan-accent text-navy-950 font-bold text-xs flex items-center space-x-2 shadow-lg hover:brightness-110 transition disabled:opacity-50"
           >
-            <Play className={`w-4 h-4 fill-current ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
             <span>{loading ? 'Forecasting...' : 'Run Forecast Model'}</span>
           </button>
         </div>
@@ -137,6 +147,21 @@ export const ForecastStudio: React.FC = () => {
         </div>
       </div>
 
+      {optionsError && <ErrorBanner message={optionsError} onDismiss={() => setOptionsError(null)} />}
+      {error && (
+        <ErrorBanner
+          message={error}
+          onRetry={() => handleRunForecast(selectedSeries, selectedModel, horizon)}
+          onDismiss={() => setError(null)}
+        />
+      )}
+      {isStale && !loading && (
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
+          Settings changed — click <strong>Run Forecast Model</strong> to update. Results below are for{' '}
+          {forecastData!.model_name} on {forecastData!.series_name}, {forecastData!.horizon}-day horizon.
+        </div>
+      )}
+
       {/* Accuracy Badges */}
       {forecastData && (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -169,15 +194,28 @@ export const ForecastStudio: React.FC = () => {
           <div>
             <h3 className="text-sm font-bold text-white flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>{selectedModel} Predictions vs. Ground-Truth Actuals ({selectedSeries})</span>
+              <span>
+                {forecastData
+                  ? `${forecastData.model_name} Predictions vs. Ground-Truth Actuals (${forecastData.series_name})`
+                  : 'Predictions vs. Ground-Truth Actuals'}
+              </span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Historical train series (last 45 days) followed by 14-day held-out test predictions.
+              {forecastData
+                ? `Historical train series (last ${forecastData.historical_tail.length} days, to ${forecastData.train_end_date}) followed by ${forecastData.horizon}-day held-out test predictions from ${forecastData.test_start_date}.`
+                : 'Historical train series followed by held-out test predictions.'}
             </p>
           </div>
         </div>
 
-        <div className="h-80 w-full">
+        <div className={`h-80 w-full transition-opacity ${loading && forecastData ? 'opacity-50' : ''}`}>
+          {!forecastData ? (
+            loading ? (
+              <LoadingBlock message="Training model and forecasting…" className="h-full" />
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">No forecast yet.</div>
+            )
+          ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#17375E" opacity={0.5} />
@@ -198,6 +236,7 @@ export const ForecastStudio: React.FC = () => {
               <Line type="monotone" dataKey="forecast" stroke="#00E5FF" strokeWidth={2.5} strokeDasharray="4 4" name="Point Forecast" />
             </LineChart>
           </ResponsiveContainer>
+          )}
         </div>
       </div>
     </div>

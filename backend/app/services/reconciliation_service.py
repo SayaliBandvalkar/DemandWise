@@ -34,8 +34,12 @@ class ReconciliationService:
         m_count = len(all_series)
 
         # Train/test split
-        train_df = wide_df.iloc[:-test_days]
-        test_df = wide_df.iloc[-test_days : -test_days + horizon]
+        # (explicit indices: a negative slice end of -test_days + horizon becomes
+        # 0 when horizon == test_days and would select nothing)
+        train_end = len(wide_df) - test_days
+        horizon = min(horizon, test_days)
+        train_df = wide_df.iloc[:train_end]
+        test_df = wide_df.iloc[train_end : train_end + horizon]
 
         # Generate base forecasts for all series
         y_hat_matrix = np.zeros((m_count, horizon))

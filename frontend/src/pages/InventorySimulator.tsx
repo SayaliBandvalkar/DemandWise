@@ -24,11 +24,26 @@ export const InventorySimulator: React.FC = () => {
     api.getHierarchySummary().then(setHierarchy).catch(() => setHierarchy(null));
   }, []);
 
-  // Bottom series are "<sku>_<store>"; derive the real option lists from them.
+  // Bottom series are "<sku>_<store>"; ids may contain underscores, so strip the
+  // matching known store suffix rather than splitting on the last underscore.
   const skuOptions = hierarchy
-    ? Array.from(new Set(hierarchy.bottom_series.map((b) => b.slice(0, b.lastIndexOf('_'))))).sort()
+    ? Array.from(
+        new Set(
+          hierarchy.bottom_series.map((b) => {
+            const store = [...hierarchy.stores].sort((x, y) => y.length - x.length).find((st) => b.endsWith(`_${st}`));
+            return store ? b.slice(0, -(store.length + 1)) : b.slice(0, b.lastIndexOf('_'));
+          })
+        )
+      ).sort()
     : [skuId];
   const storeOptions = hierarchy ? hierarchy.stores : [storeId];
+
+  useEffect(() => {
+    if (!hierarchy) return;
+    if (skuOptions.length && !skuOptions.includes(skuId)) setSkuId(skuOptions[0]);
+    if (storeOptions.length && !storeOptions.includes(storeId)) setStoreId(storeOptions[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hierarchy]);
   const [leadTime, setLeadTime] = useState(5);
   const [reviewPeriod, setReviewPeriod] = useState(7);
   const [serviceLevel, setServiceLevel] = useState(0.95);
@@ -55,8 +70,8 @@ export const InventorySimulator: React.FC = () => {
         ordering_cost: orderingCost,
       });
       setData(res);
-    } catch (e: any) {
-      setError(e.message || 'Simulation failed');
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Simulation failed');
     } finally {
       setLoading(false);
     }

@@ -4,6 +4,8 @@
 
 import {
   AuditLogRecord,
+  BenchmarkResults,
+  MonthlyTrendPoint,
   CalibrationResponse,
   DataQualityResult,
   DatasetSummary,
@@ -20,10 +22,10 @@ const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
 async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${endpoint}`;
   const resp = await fetch(url, {
+    cache: 'no-store',
     ...options,
     headers: {
-      'Content-Control': 'no-cache',
-      'Content-Type': 'application/json',
+      ...(options?.body ? { 'Content-Type': 'application/json' } : {}),
       ...options?.headers,
     },
   });
@@ -46,8 +48,9 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T>
 export const api = {
   // Datasets
   getDatasetSummary: () => fetchJson<DatasetSummary>('/datasets'),
+  getDatasetTrend: () => fetchJson<MonthlyTrendPoint[]>('/datasets/trend'),
   getDataQuality: () => fetchJson<DataQualityResult>('/datasets/quality'),
-  generateDemo: (numSkus = 12, numStores = 4, numRegions = 2, randomSeed = 42) =>
+  generateDemo: (numSkus: number, numStores: number, numRegions: number, randomSeed = 42) =>
     fetchJson<DatasetSummary>('/datasets/generate-demo', {
       method: 'POST',
       body: JSON.stringify({
@@ -66,7 +69,20 @@ export const api = {
     });
     if (!resp.ok) {
       const errorText = await resp.text();
-      throw new Error(`Upload Error [${resp.status}]: ${errorText}`);
+      let message = errorText;
+      try {
+        const detail = JSON.parse(errorText).detail;
+        if (typeof detail === 'string') message = detail;
+        else if (detail?.issues?.length) {
+          message = detail.issues
+            .filter((i: { severity: string }) => i.severity === 'ERROR')
+            .map((i: { message: string }) => i.message)
+            .join('; ') || 'Validation failed';
+        }
+      } catch {
+        // keep raw text
+      }
+      throw new Error(`Upload rejected [${resp.status}]: ${message}`);
     }
     return resp.json();
   },
@@ -124,10 +140,11 @@ export const api = {
     }),
 
   // Evaluations & Benchmarks
-  getBenchmarks: () => fetchJson<Record<string, any>>('/evaluations/benchmark'),
+  getBenchmarks: () => fetchJson<BenchmarkResults>('/evaluations/benchmark'),
 
   // Monitoring & Audit
   getDrift: (seriesName = 'Total') =>
     fetchJson<DriftResponse>(`/monitoring/drift?series_name=${encodeURIComponent(seriesName)}`),
+  getHealth: () => fetchJson<{ status: string; version: string }>('/health'),
   getAuditLogs: (limit = 50) => fetchJson<AuditLogRecord[]>(`/monitoring/audit?limit=${limit}`),
 };

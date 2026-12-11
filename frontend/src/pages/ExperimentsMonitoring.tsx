@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
-import { AblationStressRow, DriftResponse, HierarchySummary } from '../types';
+import { AblationStressRow, BenchmarkResults, DriftResponse, HierarchySummary } from '../types';
+import { BenchmarkStaleNotice } from '../components/BenchmarkStaleNotice';
 import { Activity, Flame, Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 
 const errorMessage = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -17,6 +18,7 @@ export const ExperimentsMonitoring: React.FC = () => {
   const [driftError, setDriftError] = useState<string | null>(null);
 
   const [ablationData, setAblationData] = useState<AblationStressRow[] | null>(null);
+  const [benchmarks, setBenchmarks] = useState<BenchmarkResults | null>(null);
   const [benchLoading, setBenchLoading] = useState(false);
   const [benchError, setBenchError] = useState<string | null>(null);
 
@@ -45,7 +47,8 @@ export const ExperimentsMonitoring: React.FC = () => {
     setBenchError(null);
     try {
       const res = await api.getBenchmarks();
-      setAblationData((res?.ablation_stress_test as AblationStressRow[]) ?? []);
+      setBenchmarks(res);
+      setAblationData(res?.ablation_stress_test ?? []);
     } catch (e) {
       setBenchError(errorMessage(e, 'Failed to load benchmark results'));
     } finally {
@@ -218,6 +221,8 @@ export const ExperimentsMonitoring: React.FC = () => {
           </h3>
           <span className="text-xs text-slate-400">Controlled perturbation stress tests under synthetic demand spikes</span>
         </div>
+
+        <BenchmarkStaleNotice benchmarks={benchmarks} hierarchy={hierarchy} />
 
         {benchLoading && (
           <div className="py-10 flex items-center justify-center text-slate-400 text-xs space-x-2">

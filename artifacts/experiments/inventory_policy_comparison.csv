@@ -1,4 +1,4 @@
 Policy,Total Demand,Fulfilled Units,Lost Sales,Fill Rate (%),Stockout Days,Orders Placed,Holding Cost ($),Stockout Cost ($),Ordering Cost ($),Total Cost ($)
-baseline,664.0,475.4,188.6,71.6,6,1,14.19,2357.14,15.0,2386.33
-forecast_driven,664.0,475.4,188.6,71.6,6,1,14.0,2357.14,15.0,2386.15
-uncertainty_aware,664.0,475.4,188.6,71.6,6,1,12.7,2357.14,15.0,2384.84
+baseline,159.0,107.9,51.1,67.83,5,1,3.07,639.29,15.0,657.35
+forecast_driven,159.0,107.9,51.1,67.83,5,1,3.09,639.29,15.0,657.38
+uncertainty_aware,159.0,107.9,51.1,67.83,5,1,3.24,639.29,15.0,657.53

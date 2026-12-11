@@ -22,6 +22,8 @@ class DataService:
     _cached_df: Optional[pd.DataFrame] = None
     _cached_tree: Optional[HierarchyTree] = None
     _cached_wide_df: Optional[pd.DataFrame] = None
+    # Human-readable name of where the active dataset came from.
+    source_name: str = "retail_hierarchy.csv"
 
     @classmethod
     def get_dataset_path(cls) -> Path:
@@ -77,9 +79,11 @@ class DataService:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(out_path, index=False)
 
+        df["date"] = pd.to_datetime(df["date"])
         cls._cached_df = df
         cls._cached_tree = None
         cls._cached_wide_df = None
+        cls.source_name = "Generated sample (retail_hierarchy.csv)"
 
         audit_logger.log_event(
             event_type="DATA_INGESTION",
@@ -128,9 +132,11 @@ class DataService:
         # Save uploaded file
         out_path = cls.get_dataset_path()
         df.to_csv(out_path, index=False)
+        df["date"] = pd.to_datetime(df["date"])
         cls._cached_df = df
         cls._cached_tree = None
         cls._cached_wide_df = None
+        cls.source_name = filename
 
         audit_logger.log_event(
             event_type="DATA_INGESTION",

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from backend.app.core.config import settings
+
 from backend.app.api.v1.endpoints import (
     datasets,
     evaluations,
@@ -25,3 +27,9 @@ api_router.include_router(uncertainty.router, prefix="/calibration", tags=["Unce
 api_router.include_router(inventory.router, prefix="/inventory", tags=["Inventory Decision Simulator"])
 api_router.include_router(evaluations.router, prefix="/evaluations", tags=["Model Evaluation & Benchmarks"])
 api_router.include_router(monitoring.router, prefix="/monitoring", tags=["Monitoring, Drift & Audit"])
+
+
+@api_router.get("/health", tags=["System"])
+def api_health():
+    """Lightweight liveness check used by the frontend status indicator."""
+    return {"status": "healthy", "version": settings.app_version}

@@ -45,6 +45,11 @@ def calculate_psi(
     if len(baseline) == 0 or len(target) == 0:
         return 0.0
 
+    # Keep roughly >= 5 expected target observations per bin; with few target
+    # points (e.g. a 28-day window) 10 bins leaves most bins empty and PSI
+    # explodes even when both samples come from the same distribution.
+    num_bins = max(2, min(num_bins, len(target) // 5))
+
     # Determine quantile bin edges from baseline
     quantiles = np.linspace(0, 100, num_bins + 1)
     bin_edges = np.percentile(baseline, quantiles)
@@ -61,10 +66,11 @@ def calculate_psi(
     base_counts, _ = np.histogram(baseline, bins=bin_edges)
     target_counts, _ = np.histogram(target, bins=bin_edges)
 
-    # Convert to proportions with smoothing epsilon to prevent division by zero
-    eps = 1e-4
-    base_pct = (base_counts + eps) / (len(baseline) + eps * len(base_counts))
-    target_pct = (target_counts + eps) / (len(target) + eps * len(target_counts))
+    # Additive (Laplace) smoothing of half an observation per bin so empty bins
+    # don't produce near-infinite log ratios.
+    alpha = 0.5
+    base_pct = (base_counts + alpha) / (len(baseline) + alpha * len(base_counts))
+    target_pct = (target_counts + alpha) / (len(target) + alpha * len(target_counts))
 
     psi_elements = (target_pct - base_pct) * np.log(target_pct / base_pct)
     return float(np.sum(psi_elements))

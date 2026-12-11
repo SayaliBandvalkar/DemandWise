@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { ReconciliationResponse } from '../types';
-import { Scale, Play, CheckCircle2 } from 'lucide-react';
+import { EmptyState, ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
+import { Scale, Play, CheckCircle2, Loader2 } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -17,22 +18,29 @@ export const ReconciliationLab: React.FC = () => {
   const [baseModel, setBaseModel] = useState('lightgbm');
   const [horizon, setHorizon] = useState(14);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ranWith, setRanWith] = useState<{ model: string; horizon: number } | null>(null);
 
-  const handleRunReconciliation = async () => {
+  const runReconciliation = useCallback(async (model: string, h: number) => {
     setLoading(true);
+    setError(null);
     try {
-      const res = await api.runReconciliation(baseModel, horizon);
+      const res = await api.runReconciliation(model, h);
       setData(res);
-    } catch (e: any) {
-      alert(`Reconciliation error: ${e.message}`);
+      setRanWith({ model, horizon: h });
+    } catch (e) {
+      setError(`Reconciliation failed: ${errorMessage(e)}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    handleRunReconciliation();
-  }, []);
+    runReconciliation('lightgbm', 14);
+  }, [runReconciliation]);
+
+  const isStale = !!ranWith && (ranWith.model !== baseModel || ranWith.horizon !== horizon);
+  const prettyMethod = (m: string) => m.replace(/_/g, ' ');
 
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
@@ -44,7 +52,11 @@ export const ReconciliationLab: React.FC = () => {
             <span>Reconciliation Lab</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Reconcile uncoordinated base forecasts via $\tilde&#123;y&#125;_t = S \cdot P \cdot \hat&#123;y&#125;_t$ to guarantee 100% hierarchical summation coherence.
+            Reconcile uncoordinated base forecasts via{' '}
+            <span className="font-mono text-slate-200">
+              ỹ<sub>t</sub> = S · P · ŷ<sub>t</sub>
+            </span>{' '}
+            to guarantee exact hierarchical summation coherence.
           </p>
         </div>
 
@@ -59,25 +71,54 @@ export const ReconciliationLab: React.FC = () => {
             <option value="seasonal_naive">Seasonal Naive</option>
             <option value="naive">Naive</option>
           </select>
+          <label className="flex items-center space-x-2 text-xs text-slate-300">
+            <span>Horizon</span>
+            <select
+              value={horizon}
+              onChange={(e) => setHorizon(Number(e.target.value))}
+              className="bg-navy-800 border border-white/10 rounded-lg p-2.5 text-xs text-white"
+            >
+              {[7, 14, 21, 28].map((h) => (
+                <option key={h} value={h}>
+                  {h} days
+                </option>
+              ))}
+            </select>
+          </label>
           <button
-            onClick={handleRunReconciliation}
+            onClick={() => runReconciliation(baseModel, horizon)}
             disabled={loading}
             className="px-4 py-2.5 rounded-xl bg-cyan text-navy-950 font-bold text-xs flex items-center space-x-2 hover:bg-cyan/90 transition disabled:opacity-50"
           >
-            <Play className={`w-3.5 h-3.5 fill-current ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
             <span>{loading ? 'Reconciling...' : 'Run Reconciliation'}</span>
           </button>
         </div>
       </div>
 
+      {error && <ErrorBanner message={error} onRetry={() => runReconciliation(baseModel, horizon)} onDismiss={() => setError(null)} />}
+      {isStale && !loading && (
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
+          Settings changed — click <strong>Run Reconciliation</strong> to update. Results below use base model{' '}
+          {ranWith!.model.replace(/_/g, ' ')} over a {ranWith!.horizon}-day horizon.
+        </div>
+      )}
+
       {/* Comparative Matrix Table */}
       <div className="glass-panel p-6 rounded-2xl space-y-4">
         <h3 className="text-sm font-bold text-white border-b border-white/10 pb-3 flex items-center space-x-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>Coherence & Accuracy Evaluation Across Methods</span>
+          <span>
+            Coherence & Accuracy Evaluation Across Methods
+            {data && <span className="text-slate-400 font-normal"> · {data.base_model} base · {data.horizon}-day horizon</span>}
+          </span>
         </h3>
 
-        <div className="overflow-x-auto">
+        {!data && loading && <LoadingBlock message="Fitting base forecasts across the hierarchy and reconciling…" />}
+        {!data && !loading && !error && <EmptyState title="No reconciliation results yet." />}
+
+        {data && (
+        <div className={`overflow-x-auto transition-opacity ${loading ? 'opacity-50' : ''}`}>
           <table className="w-full text-left text-xs font-mono">
             <thead className="bg-navy-800 text-slate-300 border-b border-white/10">
               <tr>
@@ -92,7 +133,7 @@ export const ReconciliationLab: React.FC = () => {
             <tbody className="divide-y divide-white/5">
               {data?.methods.map((row) => (
                 <tr key={row.method} className="hover:bg-navy-700/40">
-                  <td className="p-3 font-semibold text-white capitalize">{row.method.replace('_', ' ')}</td>
+                  <td className="p-3 font-semibold text-white capitalize">{prettyMethod(row.method)}</td>
                   <td className="p-3">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -113,6 +154,7 @@ export const ReconciliationLab: React.FC = () => {
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* Visual Comparison Charts */}
@@ -125,7 +167,7 @@ export const ReconciliationLab: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.methods || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#17375E" opacity={0.5} />
-                <XAxis dataKey="method" stroke="#64748B" fontSize={11} tickFormatter={(m) => m.replace('_', ' ')} />
+                <XAxis dataKey="method" stroke="#64748B" fontSize={11} tickFormatter={prettyMethod} />
                 <YAxis stroke="#64748B" fontSize={11} />
                 <Tooltip
                   contentStyle={{
@@ -150,7 +192,7 @@ export const ReconciliationLab: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.methods || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#17375E" opacity={0.5} />
-                <XAxis dataKey="method" stroke="#64748B" fontSize={11} tickFormatter={(m) => m.replace('_', ' ')} />
+                <XAxis dataKey="method" stroke="#64748B" fontSize={11} tickFormatter={prettyMethod} />
                 <YAxis stroke="#64748B" fontSize={11} />
                 <Tooltip
                   contentStyle={{

@@ -20,7 +20,7 @@ import pandas as pd
 
 from demandwise.data.generator import DatasetConfig, RetailDataGenerator
 from demandwise.evaluation.metrics import calculate_coherence_metrics, calculate_forecast_metrics
-from demandwise.forecasting.hierarchy import HierarchyTree
+from demandwise.forecasting.hierarchy import HierarchyTree, split_bottom_series
 from demandwise.forecasting.models import (
     CrostonForecaster,
     ExponentialSmoothingForecaster,
@@ -78,8 +78,9 @@ class BenchmarkRunner:
         # 2. Time-based train/test split (no future leakage)
         n_total = len(wide_df)
         h = self.config.horizon
-        train_df = wide_df.iloc[: -(self.config.test_days)]
-        test_df = wide_df.iloc[-(self.config.test_days) : -(self.config.test_days) + h]
+        train_end = n_total - self.config.test_days
+        train_df = wide_df.iloc[:train_end]
+        test_df = wide_df.iloc[train_end : train_end + h]
 
         print(f"Train period: {train_df.index[0]} to {train_df.index[-1]} ({len(train_df)} days)")
         print(f"Test period:  {test_df.index[0]} to {test_df.index[-1]} ({len(test_df)} days)")
@@ -216,9 +217,13 @@ class BenchmarkRunner:
             point_pred = model.predict(h)
             resids = model.residuals if model.residuals is not None else np.array([1.0])
 
-            # Split conformal calibration data: last 14 days of train
-            cal_actuals = y_train.values[-14:]
-            cal_preds = np.full(14, float(np.mean(cal_actuals)))
+            # Split conformal calibration: score out-of-sample predictions of
+            # the same model fitted without the held-out calibration window.
+            cal_window = min(28, max(7, len(y_train) // 5))
+            cal_model = LightGBMForecaster()
+            cal_model.fit(y_train.iloc[:-cal_window])
+            cal_actuals = y_train.values[-cal_window:]
+            cal_preds = np.asarray(cal_model.predict(cal_window), dtype=float)
 
             for method in ["bootstrap", "conformal"]:
                 intervals = calculate_prediction_intervals(
@@ -259,10 +264,8 @@ class BenchmarkRunner:
         # -------------------------------------------------------------
         print("\n[Experiment 4] Evaluating Inventory Replenishment Policies...")
         # Run simulation on representative SKU at Store_01
-        sample_bottom = bottom_series[0]  # e.g., SKU_001_Store_01
-        parts = sample_bottom.split("_")
-        sku_code = f"{parts[0]}_{parts[1]}"
-        store_code = f"{parts[2]}_{parts[3]}" if len(parts) >= 4 else "Store_01"
+        sample_bottom = bottom_series[0]  # e.g., SKU0001_ST001
+        sku_code, store_code = split_bottom_series(sample_bottom, tree.stores)
 
         inv_params = InventoryParameters(
             sku_id=sku_code,

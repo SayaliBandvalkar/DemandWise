@@ -15,6 +15,16 @@ export interface DatasetSummary {
   zero_demand_percentage: number;
   total_revenue: number;
   total_units: number;
+  source_name: string;
+  total_cost: number;
+  gross_margin_pct: number;
+}
+
+export interface MonthlyTrendPoint {
+  month: string; // YYYY-MM
+  units: number;
+  revenue: number;
+  days: number;
 }
 
 export interface DataQualityIssue {
@@ -202,4 +212,55 @@ export interface AuditLogRecord {
   actor: string;
   details: Record<string, any>;
   record_hash: string;
+}
+
+// ---------------------------------------------------------------------------
+// Benchmark results (artifacts/experiments/benchmark_results.json)
+// ---------------------------------------------------------------------------
+
+export interface ModelBenchmarkRow {
+  Model: string;
+  Total_MAE: number;
+  Total_RMSE: number;
+  Total_MASE: number;
+  Total_WAPE_Pct: number;
+  Avg_Bottom_MAE: number;
+  Runtime_Sec: number;
+}
+
+export interface ReconciliationBenchmarkRow {
+  Method: string;
+  Is_Coherent: boolean;
+  Max_Coherence_Error: number;
+  Mean_Coherence_Error: number;
+  Total_Series_MAE: number;
+  Avg_Bottom_MAE: number;
+  Total_WAPE_Pct: number;
+}
+
+export interface CalibrationBenchmarkRow {
+  Method: string;
+  Nominal_Level: number;
+  Empirical_Coverage: number; // fraction 0-1
+  Coverage_Error: number;
+  Mean_Width: number;
+  Winkler_Score: number;
+}
+
+export interface BenchmarkResults {
+  timestamp?: string;
+  runtime_seconds?: number;
+  dataset?: {
+    path: string;
+    total_series: number;
+    bottom_series: number;
+    horizon: number;
+    train_days: number;
+    test_days: number;
+  };
+  models_benchmark: ModelBenchmarkRow[];
+  reconciliation_benchmark: ReconciliationBenchmarkRow[];
+  calibration_summary: CalibrationBenchmarkRow[];
+  inventory_benchmark: AblationStressRow[];
+  ablation_stress_test: AblationStressRow[];
 }

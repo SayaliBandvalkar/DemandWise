@@ -201,3 +201,16 @@ class HierarchyTree:
             columns=self.all_series,
         )
         return full_df
+
+
+def split_bottom_series(bottom_id: str, stores: List[str]) -> Tuple[str, str]:
+    """Split a bottom series id "<sku_id>_<store_id>" into (sku_id, store_id).
+
+    SKU and store ids may themselves contain underscores, so the store is
+    matched against the known store ids (longest match first).
+    """
+    for store in sorted(stores, key=len, reverse=True):
+        if bottom_id.endswith("_" + store):
+            return bottom_id[: -(len(store) + 1)], store
+    sku, _, store = bottom_id.rpartition("_")
+    return sku, store

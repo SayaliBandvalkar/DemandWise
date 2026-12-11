@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
-import { Award, BarChart3, BookOpen, CheckCircle, Cpu, HelpCircle, ShieldCheck } from 'lucide-react';
+import { BenchmarkResults, DatasetSummary, HierarchySummary } from '../types';
+import { EmptyState, ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
+import { BenchmarkStaleNotice } from '../components/BenchmarkStaleNotice';
+import { Award, BarChart3, BookOpen, CheckCircle, Cpu, XCircle } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -14,25 +17,34 @@ import {
 } from 'recharts';
 
 export const ModelEvaluation: React.FC = () => {
-  const [benchmarks, setBenchmarks] = useState<any>(null);
+  const [benchmarks, setBenchmarks] = useState<BenchmarkResults | null>(null);
+  const [hierarchy, setHierarchy] = useState<HierarchySummary | null>(null);
+  const [summary, setSummary] = useState<DatasetSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const res = await api.getBenchmarks();
-        setBenchmarks(res);
-      } catch (e: any) {
-        setError(e.message || 'Failed to load benchmarks');
-      } finally {
-        setLoading(false);
-      }
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setBenchmarks(await api.getBenchmarks());
+    } catch (e) {
+      setError(errorMessage(e, 'Failed to load benchmarks'));
+    } finally {
+      setLoading(false);
     }
-    loadData();
+    // Context for staleness / sparsity notes; non-critical.
+    api.getHierarchySummary().then(setHierarchy).catch(() => undefined);
+    api.getDatasetSummary().then(setSummary).catch(() => undefined);
   }, []);
 
-  const modelsData = benchmarks?.models_benchmark || [];
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Rank by Total MASE (lower is better)
+  const modelsData = [...(benchmarks?.models_benchmark ?? [])].sort((a, b) => a.Total_MASE - b.Total_MASE);
+  const ds = benchmarks?.dataset;
 
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
@@ -50,17 +62,37 @@ export const ModelEvaluation: React.FC = () => {
               <span>Master Model Evaluation & Accuracy Leaderboard</span>
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Empirical benchmarking of baseline, intermittent, statistical, and gradient-boosted time series architectures across all 59 hierarchy series.
+              Empirical benchmarking of baseline, intermittent, statistical, and gradient-boosted time series architectures
+              {ds ? ` across all ${ds.total_series} hierarchy series (${ds.bottom_series} bottom-level).` : '.'}
+              {benchmarks?.timestamp && (
+                <span className="text-slate-500"> Generated {benchmarks.timestamp.slice(0, 16).replace('T', ' ')}.</span>
+              )}
             </p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-mono text-cyan bg-cyan/10 px-3 py-1.5 rounded-xl border border-cyan/20">
           <Cpu className="w-4 h-4" />
-          <span>Horizon: 14 Days (Rolling-Origin Backtest)</span>
+          <span>
+            {ds ? `Horizon: ${ds.horizon} days · holdout after ${ds.train_days} training days` : 'Holdout evaluation'}
+          </span>
         </div>
       </div>
 
+      {error && <ErrorBanner message={error} onRetry={loadData} />}
+      <BenchmarkStaleNotice benchmarks={benchmarks} hierarchy={hierarchy} />
+      {loading && !benchmarks && <LoadingBlock message="Loading benchmark results…" />}
+      {!loading && !error && modelsData.length === 0 && (
+        <div className="glass-panel rounded-2xl">
+          <EmptyState
+            title="No model benchmark results available yet."
+            hint="python -m demandwise.experiments.benchmark → artifacts/experiments/benchmark_results.json"
+          />
+        </div>
+      )}
+
+      {modelsData.length > 0 && (
+      <>
       {/* Leaderboard Table */}
       <div className="glass-panel p-6 rounded-2xl space-y-4">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
@@ -68,7 +100,7 @@ export const ModelEvaluation: React.FC = () => {
             <BarChart3 className="w-4 h-4 text-cyan" />
             <span>Cross-Model Accuracy Comparison</span>
           </h3>
-          <span className="text-xs text-slate-400">Scale-free MASE & WAPE benchmarked against in-sample Naive random walk</span>
+          <span className="text-xs text-slate-400">Ranked by Total-series MASE · scaled against the in-sample naive random walk</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -86,10 +118,10 @@ export const ModelEvaluation: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {modelsData.map((row: any, idx: number) => {
-                const isBest = row.Total_MASE === Math.min(...modelsData.map((m: any) => m.Total_MASE));
+              {modelsData.map((row, idx) => {
+                const isBest = idx === 0;
                 return (
-                  <tr key={idx} className={`hover:bg-navy-700/40 ${isBest ? 'bg-cyan/5' : ''}`}>
+                  <tr key={row.Model} className={`hover:bg-navy-700/40 ${isBest ? 'bg-cyan/5' : ''}`}>
                     <td className="p-3 font-semibold text-white flex items-center space-x-2">
                       <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                         idx === 0 ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-800 text-slate-400'
@@ -112,10 +144,17 @@ export const ModelEvaluation: React.FC = () => {
                     <td className="p-3 text-cyan">{row.Avg_Bottom_MAE.toFixed(2)}</td>
                     <td className="p-3 text-slate-400">{row.Runtime_Sec.toFixed(3)}s</td>
                     <td className="p-3">
-                      <span className="inline-flex items-center space-x-1 text-emerald-400 text-[10px] bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                        <CheckCircle className="w-3 h-3" />
-                        <span>Validated</span>
-                      </span>
+                      {row.Total_MASE < 1.0 ? (
+                        <span className="inline-flex items-center space-x-1 text-emerald-400 text-[10px] bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                          <CheckCircle className="w-3 h-3" />
+                          <span>Beats Naive</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center space-x-1 text-rose-400 text-[10px] bg-rose-500/10 px-2 py-0.5 rounded-full">
+                          <XCircle className="w-3 h-3" />
+                          <span>Worse than Naive</span>
+                        </span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -185,6 +224,9 @@ export const ModelEvaluation: React.FC = () => {
         </div>
       </div>
 
+      </>
+      )}
+
       {/* Metric Theory Card */}
       <div className="glass-panel p-6 rounded-2xl space-y-3 border-l-4 border-l-cyan">
         <h4 className="text-xs font-bold uppercase tracking-wider text-cyan flex items-center space-x-2">
@@ -193,7 +235,11 @@ export const ModelEvaluation: React.FC = () => {
         </h4>
         <div className="text-xs text-slate-300 space-y-2 leading-relaxed">
           <p>
-            Standard percentage metrics such as MAPE are mathematically undefined or produce explosive infinities when series exhibit intermittent zero demand (common in 28.5% of bottom-level SKU series). 
+            Standard percentage metrics such as MAPE are mathematically undefined or produce explosive infinities when series exhibit
+            intermittent zero demand
+            {summary
+              ? ` (zero-demand days make up ${summary.zero_demand_percentage}% of records in the active dataset).`
+              : ', which is common in bottom-level SKU series.'}
           </p>
           <p className="font-mono bg-navy-800 p-3 rounded-xl border border-white/10 text-cyan">
             MASE = ( (1/h) * Σ |y_t - ŷ_t| ) / ( (1/(T-1)) * Σ |y_t - y_t-1| )

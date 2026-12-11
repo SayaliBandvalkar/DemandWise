@@ -12,6 +12,7 @@ from backend.app.schemas.inventory import (
     PolicySummaryResponse,
 )
 from backend.app.services.data_service import DataService, audit_logger
+from demandwise.forecasting.hierarchy import split_bottom_series
 from demandwise.inventory.policy import InventoryParameters
 from demandwise.inventory.simulator import InventorySimulator
 from demandwise.uncertainty.intervals import calculate_prediction_intervals
@@ -35,14 +36,17 @@ class InventoryService:
     ) -> InventorySimResponse:
         tree, wide_df = DataService.get_hierarchy_tree()
 
-        # Bottom series are named "<sku_id>_<store_id>", e.g. "SKU0001_ST001".
-        # Accept a hierarchy-style "Store_" prefix on the store id as well.
+        # Bottom series are named "<sku_id>_<store_id>" (e.g. "SKU0001_ST001" or
+        # "SKU_001_Store_01"). Also accept a hierarchy-style "Store_" prefix.
+        candidates = [f"{sku_id}_{store_id}"]
         if store_id.startswith("Store_"):
-            store_id = store_id[len("Store_"):]
-        target_series = f"{sku_id}_{store_id}"
-        if target_series not in wide_df.columns:
+            candidates.append(f"{sku_id}_{store_id[len('Store_'):]}")
+        target_series = next((c for c in candidates if c in wide_df.columns), None)
+        if target_series is None:
             target_series = tree.bottom_series[0]
-            sku_id, store_id = target_series.rsplit("_", 1)
+            sku_id, store_id = split_bottom_series(target_series, tree.stores)
+        else:
+            store_id = target_series[len(sku_id) + 1 :]
 
         actual_demand = wide_df[target_series].iloc[-horizon:].values
         dates = [d.strftime("%Y-%m-%d") for d in wide_df.index[-horizon:]]

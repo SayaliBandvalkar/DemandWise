@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from '../api/client';
 import {
   Activity,
   Layers,
@@ -42,7 +43,31 @@ const navItems: { id: NavTab; label: string; icon: React.ReactNode }[] = [
   { id: 'audit', label: '10. Audit Trail', icon: <FileCheck2 className="w-4 h-4" /> },
 ];
 
+const HEALTH_POLL_MS = 30_000;
+
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
+  const [backend, setBackend] = useState<{ state: 'checking' | 'up' | 'down'; version?: string }>({ state: 'checking' });
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = () =>
+      api
+        .getHealth()
+        .then((h) => !cancelled && setBackend({ state: h.status === 'healthy' ? 'up' : 'down', version: h.version }))
+        .catch(() => !cancelled && setBackend((b) => ({ state: 'down', version: b.version })));
+    check();
+    const id = window.setInterval(check, HEALTH_POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
+
+  const dotCls =
+    backend.state === 'up' ? 'bg-emerald-400 animate-pulse' : backend.state === 'down' ? 'bg-rose-400' : 'bg-slate-500';
+  const statusText = backend.state === 'up' ? (backend.version ? `v${backend.version}` : 'online') : backend.state === 'down' ? 'offline' : '…';
+  const statusCls = backend.state === 'up' ? 'text-emerald-400' : backend.state === 'down' ? 'text-rose-400' : 'text-slate-400';
+
   return (
     <aside className="w-64 bg-navy-900 border-r border-white/10 flex flex-col justify-between shrink-0 h-screen sticky top-0 overflow-y-auto">
       <div>
@@ -82,10 +107,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
       <div className="p-4 border-t border-white/10">
         <div className="p-3 rounded-xl bg-navy-800/80 border border-white/5 flex items-center justify-between text-xs">
           <div className="flex items-center space-x-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className={`w-2 h-2 rounded-full ${dotCls}`} />
             <span className="text-slate-300 font-medium">FastAPI Backend</span>
           </div>
-          <span className="text-emerald-400 font-mono text-[10px]">v1.0.0</span>
+          <span className={`font-mono text-[10px] ${statusCls}`} title={`Backend ${backend.state}`}>
+            {statusText}
+          </span>
         </div>
       </div>
     </aside>

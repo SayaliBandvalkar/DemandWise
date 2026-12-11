@@ -26,6 +26,16 @@ class DatasetSummaryResponse(BaseModel):
     zero_demand_percentage: float
     total_revenue: float
     total_units: float
+    source_name: str = ""
+    total_cost: float = 0.0
+    gross_margin_pct: float = 0.0
+
+
+class MonthlyTrendPoint(BaseModel):
+    month: str  # YYYY-MM
+    units: float
+    revenue: float
+    days: int  # number of days of data in the month (partial months are flagged)
 
 
 class DataQualityResponse(BaseModel):
