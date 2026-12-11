@@ -20,11 +20,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 PUBLIC = Path(__file__).resolve().parent.parent / "frontend" / "public"
 
-BG = (26, 28, 32, 255)  # #1A1C20
-GOLD = (200, 169, 106, 255)  # #C8A96A
-GOLD_SOFT = (227, 207, 163, 255)  # #E3CFA3
-GOLD_RING = (200, 169, 106, 90)
-TEXT = (244, 241, 234, 255)  # #F4F1EA
+BG = (63, 82, 69, 255)  # #3F5245 deep sage
+IVORY = (243, 239, 231, 255)  # #F3EFE7 linen
+RING = (243, 239, 231, 56)
+TERRACOTTA = (192, 113, 79, 255)  # #C0714F
+TERRACOTTA_MID = (211, 139, 105, 255)  # #D38B69
+TERRACOTTA_SOFT = (232, 169, 139, 255)  # #E8A98B
+TEXT = (47, 58, 49, 255)  # #2F3A31 forest ink (wordmark is for light backgrounds)
 
 SS = 8  # supersampling factor for smooth edges
 
@@ -37,19 +39,19 @@ def draw_mark(size: int) -> Image.Image:
     d = ImageDraw.Draw(img)
 
     # Rounded tile with a faint gold ring
-    d.rounded_rectangle([1 * u, 1 * u, 63 * u, 63 * u], radius=16 * u, fill=BG, outline=GOLD_RING, width=max(1, round(1.5 * u)))
+    d.rounded_rectangle([1 * u, 1 * u, 63 * u, 63 * u], radius=16 * u, fill=BG, outline=RING, width=max(1, round(1.5 * u)))
 
     # "D": stem + top/bottom bars + right semicircle (centre (31,32), r=16.5)
     w = max(1, round(3 * u))
-    d.line([(19 * u, 15.5 * u), (31 * u, 15.5 * u)], fill=GOLD, width=w)
-    d.line([(19 * u, 48.5 * u), (31 * u, 48.5 * u)], fill=GOLD, width=w)
-    d.line([(19 * u, 15.5 * u - w / 2), (19 * u, 48.5 * u + w / 2)], fill=GOLD, width=w)
+    d.line([(19 * u, 15.5 * u), (31 * u, 15.5 * u)], fill=IVORY, width=w)
+    d.line([(19 * u, 48.5 * u), (31 * u, 48.5 * u)], fill=IVORY, width=w)
+    d.line([(19 * u, 15.5 * u - w / 2), (19 * u, 48.5 * u + w / 2)], fill=IVORY, width=w)
     r = 16.5 * u
     cx, cy = 31 * u, 32 * u
-    d.arc([cx - r - w / 2, cy - r - w / 2, cx + r + w / 2, cy + r + w / 2], start=-90, end=90, fill=GOLD, width=w)
+    d.arc([cx - r - w / 2, cy - r - w / 2, cx + r + w / 2, cy + r + w / 2], start=-90, end=90, fill=IVORY, width=w)
 
     # Rising bars
-    for x, y, h, colour in ((24, 35, 8, GOLD), (30.5, 30, 13, GOLD), (37, 24, 19, GOLD_SOFT)):
+    for x, y, h, colour in ((24, 35, 8, TERRACOTTA), (30.5, 30, 13, TERRACOTTA_MID), (37, 24, 19, TERRACOTTA_SOFT)):
         d.rounded_rectangle([x * u, y * u, (x + 4) * u, (y + h) * u], radius=1 * u, fill=colour)
 
     return img.resize((size, size), Image.LANCZOS)
@@ -65,7 +67,7 @@ def load_font(names: list[str], size: int) -> ImageFont.FreeTypeFont:
 
 
 def draw_wordmark_logo(height: int = 160) -> Image.Image:
-    """Horizontal logo: mark + 'Demand' (serif) + 'Wise' (gold italic serif)."""
+    """Horizontal logo: mark + 'Demand' (serif) + 'Wise' (terracotta italic serif)."""
     mark = draw_mark(height)
     font_size = int(height * 0.5)
     serif = load_font(["georgia.ttf", "C:/Windows/Fonts/georgia.ttf", "DejaVuSerif.ttf"], font_size)
@@ -81,7 +83,7 @@ def draw_wordmark_logo(height: int = 160) -> Image.Image:
     baseline_y = height / 2
     x = height + gap
     d.text((x, baseline_y), "Demand", font=serif, fill=TEXT, anchor="lm")
-    d.text((x + w1, baseline_y), "Wise", font=serif_it, fill=GOLD, anchor="lm")
+    d.text((x + w1, baseline_y), "Wise", font=serif_it, fill=TERRACOTTA, anchor="lm")
     return img
 
 

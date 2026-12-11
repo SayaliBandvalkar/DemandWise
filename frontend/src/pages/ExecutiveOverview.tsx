@@ -137,15 +137,15 @@ export const ExecutiveOverview: React.FC = () => {
       <div className="card p-6 rounded-xl">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-lg font-medium text-white tracking-tight">Enterprise Hierarchical Demand Dynamics</h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <h2 className="text-lg font-medium text-fg tracking-tight">Enterprise Hierarchical Demand Dynamics</h2>
+            <p className="text-xs text-muted mt-1">
               Monthly consolidated retail volume across all stores
               {hasPartial && ' · * partial month (incomplete data)'}
             </p>
           </div>
           <div className="flex items-center space-x-2 text-xs">
-            <span className="flex items-center space-x-1.5 text-gold font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-gold inline-block" />
+            <span className="flex items-center space-x-1.5 text-accent font-medium">
+              <span className="w-2.5 h-2.5 rounded-full bg-accent inline-block" />
               <span>Units sold</span>
             </span>
           </div>
@@ -153,12 +153,12 @@ export const ExecutiveOverview: React.FC = () => {
 
         <div className="h-72 w-full">
           {chartData.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-xs text-slate-400">No demand data available.</div>
+            <div className="h-full flex items-center justify-center text-xs text-muted">No demand data available.</div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="goldArea" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="accentArea" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={chart.primary} stopOpacity={0.18} />
                     <stop offset="95%" stopColor={chart.primary} stopOpacity={0.0} />
                   </linearGradient>
@@ -177,7 +177,7 @@ export const ExecutiveOverview: React.FC = () => {
                     `${item?.payload?.days ?? '?'} days of data`,
                   ]}
                 />
-                <Area type="monotone" dataKey="units" stroke={chart.primary} strokeWidth={2.5} fillOpacity={1} fill="url(#goldArea)" />
+                <Area type="monotone" dataKey="units" stroke={chart.primary} strokeWidth={2.5} fillOpacity={1} fill="url(#accentArea)" />
               </AreaChart>
             </ResponsiveContainer>
           )}
@@ -186,9 +186,9 @@ export const ExecutiveOverview: React.FC = () => {
 
       {/* System Highlights Banner (all figures computed from live data / benchmark artifacts) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="card p-5 rounded-xl border-l-4 border-l-gold">
-          <div className="text-xs font-bold text-white uppercase tracking-wider">Hierarchical Summing</div>
-          <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+        <div className="card p-5 rounded-xl border-l-4 border-l-accent">
+          <div className="text-xs font-bold text-fg uppercase tracking-wider">Hierarchical Summing</div>
+          <p className="text-xs text-fg-soft mt-2 leading-relaxed">
             {hierarchy ? (
               <>
                 Structural summing matrix S &isin; &#123;0, 1&#125;
@@ -203,8 +203,8 @@ export const ExecutiveOverview: React.FC = () => {
           </p>
         </div>
         <div className="card p-5 rounded-xl border-l-4 border-l-emerald-400">
-          <div className="text-xs font-bold text-white uppercase tracking-wider">Conformal Calibration</div>
-          <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+          <div className="text-xs font-bold text-fg uppercase tracking-wider">Conformal Calibration</div>
+          <p className="text-xs text-fg-soft mt-2 leading-relaxed">
             {conformal95 && bootstrap95 ? (
               <>
                 At a 95% nominal level, Split Conformal Prediction achieved {(conformal95.Empirical_Coverage * 100).toFixed(1)}%
@@ -216,8 +216,8 @@ export const ExecutiveOverview: React.FC = () => {
           </p>
         </div>
         <div className="card p-5 rounded-xl border-l-4 border-l-violet-400">
-          <div className="text-xs font-bold text-white uppercase tracking-wider">Uncertainty-Aware Inventory</div>
-          <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+          <div className="text-xs font-bold text-fg uppercase tracking-wider">Uncertainty-Aware Inventory</div>
+          <p className="text-xs text-fg-soft mt-2 leading-relaxed">
             {stressAware && stressBase ? (
               <>
                 Under the zero-inflation &amp; demand-spike stress test, the uncertainty-aware policy reached a{' '}

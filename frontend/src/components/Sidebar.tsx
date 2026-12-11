@@ -89,24 +89,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
     };
   }, []);
 
-  const dotCls = backend.state === 'up' ? 'bg-emerald-400' : backend.state === 'down' ? 'bg-rose-400' : 'bg-slate-500';
+  const dotCls = backend.state === 'up' ? 'bg-emerald-400' : backend.state === 'down' ? 'bg-rose-400' : 'bg-nav-muted';
   const statusText =
     backend.state === 'up' ? (backend.version ? `v${backend.version}` : 'online') : backend.state === 'down' ? 'offline' : '…';
   const statusLabel = backend.state === 'up' ? 'Engine online' : backend.state === 'down' ? 'Engine offline' : 'Connecting…';
 
   return (
-    <aside className="w-64 bg-ink-950 border-r border-white/[0.06] flex flex-col justify-between shrink-0 h-screen sticky top-0 overflow-y-auto">
+    <aside className="w-64 bg-nav border-r border-nav-fg/10 flex flex-col justify-between shrink-0 h-screen sticky top-0 overflow-y-auto">
       <div>
         {/* Brand */}
-        <div className="px-6 h-[76px] flex items-center border-b border-white/[0.06]">
-          <Logo size={32} />
+        <div className="px-6 h-[76px] flex items-center border-b border-nav-fg/10">
+          <Logo size={32} variant="onDark" />
         </div>
 
         {/* Navigation */}
         <nav className="px-3 py-5 space-y-6" aria-label="Main">
           {navGroups.map((group) => (
             <div key={group.heading}>
-              <div className="px-3 mb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">{group.heading}</div>
+              <div className="px-3 mb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-nav-muted/80">{group.heading}</div>
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const isActive = activeTab === item.id;
@@ -117,16 +117,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
                       aria-current={isActive ? 'page' : undefined}
                       className={`group relative w-full flex items-center gap-3 pl-4 pr-3 py-2 rounded-md text-[13px] transition-colors ${
                         isActive
-                          ? 'bg-ink-800 text-white'
-                          : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+                          ? 'bg-nav-fg/10 text-nav-fg'
+                          : 'text-nav-fg/75 hover:text-nav-fg hover:bg-nav-fg/[0.06]'
                       }`}
                     >
                       <span
                         className={`absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full transition-colors ${
-                          isActive ? 'bg-gold' : 'bg-transparent'
+                          isActive ? 'bg-nav-accent' : 'bg-transparent'
                         }`}
                       />
-                      <span className={isActive ? 'text-gold' : 'text-slate-500 group-hover:text-slate-300'}>{item.icon}</span>
+                      <span className={isActive ? 'text-nav-accent' : 'text-nav-muted group-hover:text-nav-fg'}>{item.icon}</span>
                       <span className="truncate">{item.label}</span>
                     </button>
                   );
@@ -138,12 +138,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
       </div>
 
       {/* Backend status */}
-      <div className="px-6 py-4 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
-        <span className="flex items-center gap-2 text-slate-400">
+      <div className="px-6 py-4 border-t border-nav-fg/10 flex items-center justify-between text-[11px]">
+        <span className="flex items-center gap-2 text-nav-muted">
           <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
           {statusLabel}
         </span>
-        <span className="font-mono text-slate-500" title={`FastAPI backend ${backend.state}`}>
+        <span className="font-mono text-nav-muted/80" title={`FastAPI backend ${backend.state}`}>
           {statusText}
         </span>
       </div>

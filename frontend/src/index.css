@@ -6,14 +6,46 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Palette: "Sage & Terracotta". Values are space-separated RGB so Tailwind can
+ * apply opacity (e.g. bg-accent/10). Change the palette here only.
+ */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+
+  --bg: 243 239 231; /* #F3EFE7 linen */
+  --surface: 251 248 242; /* #FBF8F2 ivory */
+  --surface-2: 240 235 225; /* #F0EBE1 */
+  --surface-3: 232 226 214; /* #E8E2D6 */
+  --line: 222 215 201; /* #DED7C9 */
+  --line-strong: 207 198 181; /* #CFC6B5 */
+
+  --fg: 47 58 49; /* #2F3A31 forest ink */
+  --fg-soft: 69 81 74; /* #45514A */
+  --muted: 110 119 104; /* #6E7768 */
+  --subtle: 149 156 143; /* #959C8F */
+
+  --accent: 192 113 79; /* #C0714F terracotta */
+  --accent-strong: 166 90 59; /* #A65A3B */
+  --accent-soft: 233 195 176; /* #E9C3B0 */
+  --on-accent: 255 248 242; /* #FFF8F2 */
+  --sage: 143 168 138; /* #8FA88A */
+
+  --nav: 63 82 69; /* #3F5245 deep sage */
+  --nav-fg: 236 240 232; /* #ECF0E8 */
+  --nav-muted: 172 189 168; /* #ACBDA8 */
+  --nav-accent: 232 169 139; /* #E8A98B soft terracotta (on sage) */
+
+  --positive: 79 127 75; /* #4F7F4B */
+  --negative: 178 74 61; /* #B24A3D brick */
+  --warning: 164 120 37; /* #A47825 ochre */
+  --tertiary: 142 110 140; /* #8E6E8C dusty plum */
 }
 
 body {
   margin: 0;
-  background-color: #131417;
-  color: #E4E1DA;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--fg));
   font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
@@ -35,29 +67,29 @@ h2 {
 }
 
 @layer components {
-  /* Primary surface: solid graphite card with a hairline border */
+  /* Primary surface: ivory card with a hairline border and a soft lift */
   .card {
-    background: #1A1C20;
-    border: 1px solid rgba(244, 241, 234, 0.07);
-    box-shadow: 0 1px 0 rgba(244, 241, 234, 0.02) inset, 0 8px 24px -16px rgba(0, 0, 0, 0.6);
-    transition: border-color 160ms ease;
+    background: rgb(var(--surface));
+    border: 1px solid rgb(var(--line));
+    box-shadow: 0 1px 2px rgba(47, 58, 49, 0.04), 0 8px 24px -18px rgba(47, 58, 49, 0.25);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
   .card:hover {
-    border-color: rgba(200, 169, 106, 0.22);
+    border-color: rgb(var(--line-strong));
   }
 
   /* Small uppercase label used above figures */
   .eyebrow {
-    @apply text-[11px] font-medium uppercase tracking-label text-slate-400;
+    @apply text-[11px] font-medium uppercase tracking-label text-muted;
   }
 }
 
-/* Form controls: consistent focus ring in the accent colour */
+/* Form controls */
 select,
 input,
 button {
-  outline-color: #C8A96A;
+  outline-color: rgb(var(--accent));
 }
 
 /* Button labels never wrap onto several lines */
@@ -66,27 +98,27 @@ button {
 }
 
 input[type='range'] {
-  accent-color: #C8A96A;
+  accent-color: rgb(var(--accent));
 }
 
 ::selection {
-  background: rgba(200, 169, 106, 0.35);
-  color: #F4F1EA;
+  background: rgb(var(--accent-soft));
+  color: rgb(var(--fg));
 }
 
 /* Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #131417;
+  background: rgb(var(--bg));
 }
 ::-webkit-scrollbar-thumb {
-  background: #2D3137;
-  border-radius: 4px;
-  border: 2px solid #131417;
+  background: rgb(var(--line-strong));
+  border-radius: 6px;
+  border: 3px solid rgb(var(--bg));
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3A3F46;
+  background: rgb(var(--subtle));
 }

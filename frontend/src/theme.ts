@@ -1,26 +1,26 @@
 /**
  * Chart colours (Recharts needs raw values, not Tailwind classes).
- * Mirrors the tokens in tailwind.config.js.
+ * Mirrors the CSS variables in src/index.css ("Sage & Terracotta").
  */
 export const chart = {
-  primary: '#C8A96A', // gold — main series
-  primarySoft: '#E3CFA3',
-  secondary: '#7E9CB8', // muted steel blue — comparison series
-  tertiary: '#A99BC4', // dusty mauve
-  positive: '#8FB088', // sage
-  negative: '#D08A7C', // terracotta
-  warning: '#D9B26A', // ochre
-  muted: '#9C978D', // history / context lines
-  axis: '#77736B',
-  grid: '#2D3137',
-  text: '#F4F1EA',
+  primary: '#C0714F', // terracotta — main series
+  primarySoft: '#E0A688', // light clay
+  secondary: '#7F9A79', // sage — comparison series
+  tertiary: '#8E6E8C', // dusty plum
+  positive: '#4F7F4B',
+  negative: '#B24A3D',
+  warning: '#A47825',
+  muted: '#A39E92', // history / context lines
+  axis: '#8A8F84',
+  grid: '#E4DED2',
+  text: '#2F3A31',
 } as const;
 
 export const tooltipStyle = {
-  backgroundColor: '#1A1C20',
-  border: '1px solid rgba(200, 169, 106, 0.3)',
+  backgroundColor: '#FBF8F2',
+  border: '1px solid #DED7C9',
   borderRadius: '10px',
   color: chart.text,
   fontSize: '12px',
-  boxShadow: '0 10px 30px -12px rgba(0, 0, 0, 0.7)',
+  boxShadow: '0 10px 30px -14px rgba(47, 58, 49, 0.35)',
 } as const;

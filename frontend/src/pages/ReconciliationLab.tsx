@@ -50,13 +50,13 @@ export const ReconciliationLab: React.FC = () => {
       {/* Control Banner */}
       <div className="card p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium text-white flex items-center space-x-2">
-            <Scale className="w-5 h-5 text-gold" />
+          <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
+            <Scale className="w-5 h-5 text-accent" />
             <span>Reconciliation Lab</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted mt-1">
             Reconcile uncoordinated base forecasts via{' '}
-            <span className="font-mono text-slate-200">
+            <span className="font-mono text-fg">
               ỹ<sub>t</sub> = S · P · ŷ<sub>t</sub>
             </span>{' '}
             to guarantee exact hierarchical summation coherence.
@@ -67,19 +67,19 @@ export const ReconciliationLab: React.FC = () => {
           <select
             value={baseModel}
             onChange={(e) => setBaseModel(e.target.value)}
-            className="bg-ink-800 border border-white/10 rounded-lg p-2.5 text-xs text-white"
+            className="bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg"
           >
             <option value="lightgbm">LightGBM Regressor</option>
             <option value="exponential_smoothing">Exponential Smoothing</option>
             <option value="seasonal_naive">Seasonal Naive</option>
             <option value="naive">Naive</option>
           </select>
-          <label className="flex items-center space-x-2 text-xs text-slate-300">
+          <label className="flex items-center space-x-2 text-xs text-fg-soft">
             <span>Horizon</span>
             <select
               value={horizon}
               onChange={(e) => setHorizon(Number(e.target.value))}
-              className="bg-ink-800 border border-white/10 rounded-lg p-2.5 text-xs text-white"
+              className="bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg"
             >
               {[7, 14, 21, 28].map((h) => (
                 <option key={h} value={h}>
@@ -91,7 +91,7 @@ export const ReconciliationLab: React.FC = () => {
           <button
             onClick={() => runReconciliation(baseModel, horizon)}
             disabled={loading}
-            className="px-4 py-2.5 rounded-xl bg-gold text-ink-950 font-bold text-xs flex items-center space-x-2 hover:bg-gold/90 transition disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl bg-accent text-on-accent font-bold text-xs flex items-center space-x-2 hover:bg-accent/90 transition disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
             <span>{loading ? 'Reconciling...' : 'Run Reconciliation'}</span>
@@ -109,11 +109,11 @@ export const ReconciliationLab: React.FC = () => {
 
       {/* Comparative Matrix Table */}
       <div className="card p-6 rounded-xl space-y-4">
-        <h3 className="text-sm font-semibold text-white border-b border-white/10 pb-3 flex items-center space-x-2">
+        <h3 className="text-sm font-semibold text-fg border-b border-line pb-3 flex items-center space-x-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>
             Coherence & Accuracy Evaluation Across Methods
-            {data && <span className="text-slate-400 font-normal"> · {data.base_model} base · {data.horizon}-day horizon</span>}
+            {data && <span className="text-muted font-normal"> · {data.base_model} base · {data.horizon}-day horizon</span>}
           </span>
         </h3>
 
@@ -123,7 +123,7 @@ export const ReconciliationLab: React.FC = () => {
         {data && (
         <div className={`overflow-x-auto transition-opacity ${loading ? 'opacity-50' : ''}`}>
           <table className="w-full text-left text-[13px]">
-            <thead className="text-slate-400 text-[11px] uppercase tracking-label border-b border-white/10">
+            <thead className="text-muted text-[11px] uppercase tracking-label border-b border-line">
               <tr>
                 <th className="p-3 font-medium">Method</th>
                 <th className="p-3 font-medium">Coherent?</th>
@@ -133,10 +133,10 @@ export const ReconciliationLab: React.FC = () => {
                 <th className="p-3 font-medium">Total WAPE (%)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-line">
               {data?.methods.map((row) => (
-                <tr key={row.method} className="hover:bg-ink-700/40">
-                  <td className="p-3 font-semibold text-white">{prettyMethod(row.method)}</td>
+                <tr key={row.method} className="hover:bg-surface-2">
+                  <td className="p-3 font-semibold text-fg">{prettyMethod(row.method)}</td>
                   <td className="p-3">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -149,9 +149,9 @@ export const ReconciliationLab: React.FC = () => {
                   <td className={`p-3 ${row.max_coherence_error > 0.001 ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}`}>
                     {row.max_coherence_error.toFixed(4)}
                   </td>
-                  <td className="p-3 text-slate-200">{row.total_series_mae.toFixed(2)}</td>
-                  <td className="p-3 text-slate-200">{row.avg_bottom_mae.toFixed(2)}</td>
-                  <td className="p-3 text-gold font-bold">{row.total_wape_pct.toFixed(2)}%</td>
+                  <td className="p-3 text-fg">{row.total_series_mae.toFixed(2)}</td>
+                  <td className="p-3 text-fg">{row.avg_bottom_mae.toFixed(2)}</td>
+                  <td className="p-3 text-accent font-bold">{row.total_wape_pct.toFixed(2)}%</td>
                 </tr>
               ))}
             </tbody>
@@ -163,7 +163,7 @@ export const ReconciliationLab: React.FC = () => {
       {/* Visual Comparison Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="card p-6 rounded-xl">
-          <h4 className="eyebrow !text-slate-300 mb-4">
+          <h4 className="eyebrow !text-fg-soft mb-4">
             Max Coherence Discrepancy by Method (Lower is Better)
           </h4>
           <div className="h-64 w-full">
@@ -182,7 +182,7 @@ export const ReconciliationLab: React.FC = () => {
         </div>
 
         <div className="card p-6 rounded-xl">
-          <h4 className="eyebrow !text-slate-300 mb-4">
+          <h4 className="eyebrow !text-fg-soft mb-4">
             Total Enterprise MAE (Top-Level Accuracy)
           </h4>
           <div className="h-64 w-full">

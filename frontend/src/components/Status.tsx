@@ -13,8 +13,8 @@ export const LoadingBlock: React.FC<{ message?: string; className?: string }> = 
   message = 'Loading…',
   className = 'py-16',
 }) => (
-  <div className={`flex items-center justify-center text-slate-400 text-xs space-x-2 ${className}`}>
-    <Loader2 className="w-4 h-4 animate-spin text-gold" />
+  <div className={`flex items-center justify-center text-muted text-xs space-x-2 ${className}`}>
+    <Loader2 className="w-4 h-4 animate-spin text-accent" />
     <span>{message}</span>
   </div>
 );
@@ -48,9 +48,9 @@ export const ErrorBanner: React.FC<{ message: string; onRetry?: () => void; onDi
 );
 
 export const EmptyState: React.FC<{ title: string; hint?: string }> = ({ title, hint }) => (
-  <div className="py-10 text-center text-xs text-slate-400 space-y-1">
-    <Inbox className="w-6 h-6 mx-auto text-slate-500 mb-2" />
+  <div className="py-10 text-center text-xs text-muted space-y-1">
+    <Inbox className="w-6 h-6 mx-auto text-subtle mb-2" />
     <p>{title}</p>
-    {hint && <p className="font-mono text-slate-500">{hint}</p>}
+    {hint && <p className="font-mono text-subtle">{hint}</p>}
   </div>
 );

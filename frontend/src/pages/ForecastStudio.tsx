@@ -80,11 +80,11 @@ export const ForecastStudio: React.FC = () => {
       <div className="card p-6 rounded-xl space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-medium text-white flex items-center space-x-2">
-              <TrendingUp className="w-5 h-5 text-gold" />
+            <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
+              <TrendingUp className="w-5 h-5 text-accent" />
               <span>Forecast Studio</span>
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               Select any hierarchical node and evaluate multi-horizon point predictions with zero future data leakage.
             </p>
           </div>
@@ -92,20 +92,20 @@ export const ForecastStudio: React.FC = () => {
           <button
             onClick={() => handleRunForecast(selectedSeries, selectedModel, horizon)}
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-accent text-ink-950 font-bold text-xs flex items-center space-x-2 shadow-lg hover:brightness-110 transition disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-accent to-accent-strong text-on-accent font-bold text-xs flex items-center space-x-2 shadow-lg hover:brightness-110 transition disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
             <span>{loading ? 'Forecasting...' : 'Run Forecast Model'}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-3 border-t border-white/10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-3 border-t border-line">
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1.5">Hierarchical Series:</label>
+            <label className="text-xs font-semibold text-fg-soft block mb-1.5">Hierarchical Series:</label>
             <select
               value={selectedSeries}
               onChange={(e) => setSelectedSeries(e.target.value)}
-              className="w-full bg-ink-800 border border-white/10 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-gold"
+              className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg focus:outline-none focus:border-accent"
             >
               {allSeries.map((s) => (
                 <option key={s} value={s}>
@@ -116,11 +116,11 @@ export const ForecastStudio: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1.5">Forecasting Model:</label>
+            <label className="text-xs font-semibold text-fg-soft block mb-1.5">Forecasting Model:</label>
             <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              className="w-full bg-ink-800 border border-white/10 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-gold"
+              className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg focus:outline-none focus:border-accent"
             >
               {models.map((m) => (
                 <option key={m} value={m}>
@@ -131,9 +131,9 @@ export const ForecastStudio: React.FC = () => {
           </div>
 
           <div>
-            <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <div className="flex justify-between text-xs font-semibold text-fg-soft mb-1.5">
               <span>Forecast Horizon:</span>
-              <span className="text-gold font-mono">{horizon} days</span>
+              <span className="text-accent font-mono">{horizon} days</span>
             </div>
             <input
               type="range"
@@ -142,7 +142,7 @@ export const ForecastStudio: React.FC = () => {
               step={7}
               value={horizon}
               onChange={(e) => setHorizon(Number(e.target.value))}
-              className="w-full accent-gold"
+              className="w-full accent-accent"
             />
           </div>
         </div>
@@ -168,19 +168,19 @@ export const ForecastStudio: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div className="card p-4 rounded-xl text-center">
             <span className="eyebrow block">MAE</span>
-            <span className="font-serif text-[22px] leading-tight text-white mt-1 block">{forecastData.metrics.mae}</span>
+            <span className="font-serif text-[22px] leading-tight text-fg mt-1 block">{forecastData.metrics.mae}</span>
           </div>
           <div className="card p-4 rounded-xl text-center">
             <span className="eyebrow block">RMSE</span>
-            <span className="font-serif text-[22px] leading-tight text-white mt-1 block">{forecastData.metrics.rmse}</span>
+            <span className="font-serif text-[22px] leading-tight text-fg mt-1 block">{forecastData.metrics.rmse}</span>
           </div>
           <div className="card p-4 rounded-xl text-center">
             <span className="eyebrow block">MASE</span>
-            <span className="font-serif text-[22px] leading-tight text-gold mt-1 block">{forecastData.metrics.mase}</span>
+            <span className="font-serif text-[22px] leading-tight text-accent mt-1 block">{forecastData.metrics.mase}</span>
           </div>
           <div className="card p-4 rounded-xl text-center">
             <span className="eyebrow block">Normalized Bias</span>
-            <span className="font-serif text-[22px] leading-tight text-white mt-1 block">{forecastData.metrics.norm_bias_pct}%</span>
+            <span className="font-serif text-[22px] leading-tight text-fg mt-1 block">{forecastData.metrics.norm_bias_pct}%</span>
           </div>
           <div className="card p-4 rounded-xl text-center">
             <span className="eyebrow block">WAPE</span>
@@ -193,7 +193,7 @@ export const ForecastStudio: React.FC = () => {
       <div className="card p-6 rounded-xl">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-sm font-semibold text-white flex items-center space-x-2">
+            <h3 className="text-sm font-semibold text-fg flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span>
                 {forecastData
@@ -201,7 +201,7 @@ export const ForecastStudio: React.FC = () => {
                   : 'Predictions vs. Ground-Truth Actuals'}
               </span>
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               {forecastData
                 ? `Historical train series (last ${forecastData.historical_tail.length} days, to ${forecastData.train_end_date}) followed by ${forecastData.horizon}-day held-out test predictions from ${forecastData.test_start_date}.`
                 : 'Historical train series followed by held-out test predictions.'}
@@ -214,7 +214,7 @@ export const ForecastStudio: React.FC = () => {
             loading ? (
               <LoadingBlock message="Training model and forecasting…" className="h-full" />
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">No forecast yet.</div>
+              <div className="h-full flex items-center justify-center text-xs text-muted">No forecast yet.</div>
             )
           ) : (
           <ResponsiveContainer width="100%" height="100%">

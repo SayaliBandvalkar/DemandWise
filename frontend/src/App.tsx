@@ -88,7 +88,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-ink-950 text-slate-100 font-sans selection:bg-gold selection:text-ink-950">
+    <div className="flex min-h-screen bg-bg text-fg font-sans selection:bg-accent-soft selection:text-fg">
       {/* Fixed Left Navigation */}
       <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} />
 

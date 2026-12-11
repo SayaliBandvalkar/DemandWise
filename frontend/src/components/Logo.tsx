@@ -20,25 +20,34 @@ export const LogoMark: React.FC<{ size?: number; className?: string; title?: str
     aria-label={title}
     aria-hidden={title ? undefined : true}
   >
-    <rect x="1" y="1" width="62" height="62" rx="16" fill="#1A1C20" stroke="#C8A96A" strokeOpacity="0.35" strokeWidth="1.5" />
+    <rect x="1" y="1" width="62" height="62" rx="16" fill="#3F5245" stroke="#F3EFE7" strokeOpacity="0.22" strokeWidth="1.5" />
     <path
       d="M19 15.5H31C40.11 15.5 47.5 22.89 47.5 32S40.11 48.5 31 48.5H19V15.5Z"
-      stroke="#C8A96A"
+      stroke="#F3EFE7"
       strokeWidth="3"
       strokeLinejoin="round"
     />
-    <rect x="24" y="35" width="4" height="8" rx="1" fill="#C8A96A" />
-    <rect x="30.5" y="30" width="4" height="13" rx="1" fill="#C8A96A" />
-    <rect x="37" y="24" width="4" height="19" rx="1" fill="#E3CFA3" />
+    <rect x="24" y="35" width="4" height="8" rx="1" fill="#C0714F" />
+    <rect x="30.5" y="30" width="4" height="13" rx="1" fill="#D38B69" />
+    <rect x="37" y="24" width="4" height="19" rx="1" fill="#E8A98B" />
   </svg>
 );
 
-/** Mark + "DemandWise" wordmark (serif, with "Wise" in gold italic). */
-export const Logo: React.FC<{ size?: number; className?: string }> = ({ size = 34, className = '' }) => (
+/**
+ * Mark + "DemandWise" wordmark (serif, with "Wise" in terracotta italic).
+ * Use variant="onDark" on the deep-sage sidebar.
+ */
+export const Logo: React.FC<{ size?: number; className?: string; variant?: 'onLight' | 'onDark' }> = ({
+  size = 34,
+  className = '',
+  variant = 'onLight',
+}) => (
   <div className={`flex items-center gap-3 select-none ${className}`} aria-label="DemandWise">
     <LogoMark size={size} />
-    <span className="font-serif text-[21px] leading-none tracking-tight text-white">
-      Demand<span className="italic text-gold -ml-[0.08em]">Wise</span>
+    <span
+      className={`font-serif text-[21px] leading-none tracking-tight ${variant === 'onDark' ? 'text-nav-fg' : 'text-fg'}`}
+    >
+      Demand<span className={`italic -ml-[0.08em] ${variant === 'onDark' ? 'text-nav-accent' : 'text-accent'}`}>Wise</span>
     </span>
   </div>
 );

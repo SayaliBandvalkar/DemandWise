@@ -87,11 +87,11 @@ export const InventorySimulator: React.FC = () => {
       {/* Header Banner */}
       <div className="card p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium text-white flex items-center space-x-2">
-            <Package className="w-5 h-5 text-gold" />
+          <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
+            <Package className="w-5 h-5 text-accent" />
             <span>Downstream Inventory Decision Simulation</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted mt-1">
             Evaluate (s, S) replenishment policies across Baseline, Forecast-Driven, and Uncertainty-Aware safety stock models.
           </p>
         </div>
@@ -99,7 +99,7 @@ export const InventorySimulator: React.FC = () => {
         <button
           onClick={handleSimulate}
           disabled={loading}
-          className="px-5 py-2.5 rounded-xl bg-gold text-ink-950 font-bold text-xs flex items-center space-x-2 hover:bg-gold/90 transition disabled:opacity-50"
+          className="px-5 py-2.5 rounded-xl bg-accent text-on-accent font-bold text-xs flex items-center space-x-2 hover:bg-accent/90 transition disabled:opacity-50"
         >
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
           <span>{loading ? 'Simulating Policy Runs...' : 'Run Simulation'}</span>
@@ -115,18 +115,18 @@ export const InventorySimulator: React.FC = () => {
 
       {/* Control Parameters Grid */}
       <div className="card p-6 rounded-xl space-y-6">
-        <h3 className="text-xs font-bold text-white uppercase tracking-wider border-b border-white/10 pb-3 flex items-center space-x-2">
-          <RefreshCw className="w-4 h-4 text-gold" />
+        <h3 className="text-xs font-bold text-fg uppercase tracking-wider border-b border-line pb-3 flex items-center space-x-2">
+          <RefreshCw className="w-4 h-4 text-accent" />
           <span>Simulation Parameters & Operational Costs</span>
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-2">Target SKU</label>
+            <label className="block text-xs font-medium text-fg-soft mb-2">Target SKU</label>
             <select
               value={skuId}
               onChange={(e) => setSkuId(e.target.value)}
-              className="w-full bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold"
+              className="w-full bg-surface-2 border border-line rounded-xl px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent"
             >
               {skuOptions.map((id) => (
                 <option key={id} value={id}>{id}</option>
@@ -135,11 +135,11 @@ export const InventorySimulator: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-2">Store Location</label>
+            <label className="block text-xs font-medium text-fg-soft mb-2">Store Location</label>
             <select
               value={storeId}
               onChange={(e) => setStoreId(e.target.value)}
-              className="w-full bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold"
+              className="w-full bg-surface-2 border border-line rounded-xl px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent"
             >
               {storeOptions.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -148,9 +148,9 @@ export const InventorySimulator: React.FC = () => {
           </div>
 
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-2">
+            <div className="flex justify-between text-xs text-fg-soft mb-2">
               <span>Lead Time (Days)</span>
-              <span className="text-gold font-mono">{leadTime}d</span>
+              <span className="text-accent font-mono">{leadTime}d</span>
             </div>
             <input
               type="range"
@@ -158,14 +158,14 @@ export const InventorySimulator: React.FC = () => {
               max="21"
               value={leadTime}
               onChange={(e) => setLeadTime(Number(e.target.value))}
-              className="w-full accent-gold bg-ink-800"
+              className="w-full accent-accent bg-surface-2"
             />
           </div>
 
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-2">
+            <div className="flex justify-between text-xs text-fg-soft mb-2">
               <span>Review Period (Days)</span>
-              <span className="text-gold font-mono">{reviewPeriod}d</span>
+              <span className="text-accent font-mono">{reviewPeriod}d</span>
             </div>
             <input
               type="range"
@@ -173,14 +173,14 @@ export const InventorySimulator: React.FC = () => {
               max="14"
               value={reviewPeriod}
               onChange={(e) => setReviewPeriod(Number(e.target.value))}
-              className="w-full accent-gold bg-ink-800"
+              className="w-full accent-accent bg-surface-2"
             />
           </div>
 
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-2">
+            <div className="flex justify-between text-xs text-fg-soft mb-2">
               <span>Target Service Level</span>
-              <span className="text-gold font-mono">{(serviceLevel * 100).toFixed(0)}%</span>
+              <span className="text-accent font-mono">{(serviceLevel * 100).toFixed(0)}%</span>
             </div>
             <input
               type="range"
@@ -189,14 +189,14 @@ export const InventorySimulator: React.FC = () => {
               step="0.01"
               value={serviceLevel}
               onChange={(e) => setServiceLevel(Number(e.target.value))}
-              className="w-full accent-gold bg-ink-800"
+              className="w-full accent-accent bg-surface-2"
             />
           </div>
 
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-2">
+            <div className="flex justify-between text-xs text-fg-soft mb-2">
               <span>Holding Cost ($/unit/day)</span>
-              <span className="text-gold font-mono">${holdingCost.toFixed(2)}</span>
+              <span className="text-accent font-mono">${holdingCost.toFixed(2)}</span>
             </div>
             <input
               type="range"
@@ -205,12 +205,12 @@ export const InventorySimulator: React.FC = () => {
               step="0.01"
               value={holdingCost}
               onChange={(e) => setHoldingCost(Number(e.target.value))}
-              className="w-full accent-gold bg-ink-800"
+              className="w-full accent-accent bg-surface-2"
             />
           </div>
 
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-2">
+            <div className="flex justify-between text-xs text-fg-soft mb-2">
               <span>Stockout Penalty ($/unit)</span>
               <span className="text-rose-400 font-mono">${stockoutPenalty.toFixed(2)}</span>
             </div>
@@ -221,14 +221,14 @@ export const InventorySimulator: React.FC = () => {
               step="1.0"
               value={stockoutPenalty}
               onChange={(e) => setStockoutPenalty(Number(e.target.value))}
-              className="w-full accent-gold bg-ink-800"
+              className="w-full accent-accent bg-surface-2"
             />
           </div>
 
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-2">
+            <div className="flex justify-between text-xs text-fg-soft mb-2">
               <span>Fixed Order Cost ($/order)</span>
-              <span className="text-gold font-mono">${orderingCost.toFixed(2)}</span>
+              <span className="text-accent font-mono">${orderingCost.toFixed(2)}</span>
             </div>
             <input
               type="range"
@@ -237,7 +237,7 @@ export const InventorySimulator: React.FC = () => {
               step="2.5"
               value={orderingCost}
               onChange={(e) => setOrderingCost(Number(e.target.value))}
-              className="w-full accent-gold bg-ink-800"
+              className="w-full accent-accent bg-surface-2"
             />
           </div>
         </div>
@@ -256,11 +256,11 @@ export const InventorySimulator: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className={`card relative p-6 rounded-xl ${isUncertainty ? '!border-gold/40' : ''}`}
+                  className={`card relative p-6 rounded-xl ${isUncertainty ? '!border-accent/40' : ''}`}
                 >
-                  {isUncertainty && <span className="absolute inset-x-6 top-0 h-px bg-gold/70" aria-hidden />}
+                  {isUncertainty && <span className="absolute inset-x-6 top-0 h-px bg-accent/70" aria-hidden />}
                   <div className="flex items-center justify-between mb-4">
-                    <span className={`eyebrow flex items-center gap-2 ${isUncertainty ? '!text-gold' : ''}`}>
+                    <span className={`eyebrow flex items-center gap-2 ${isUncertainty ? '!text-accent' : ''}`}>
                       <PolicyIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                       {isUncertainty ? 'Uncertainty-Aware' : isForecast ? 'Forecast-Driven' : 'Static Baseline'}
                     </span>
@@ -271,32 +271,32 @@ export const InventorySimulator: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="font-serif text-[26px] leading-tight text-white mb-4">
+                  <div className="font-serif text-[26px] leading-tight text-fg mb-4">
                     ${p.total_cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    <span className="font-sans text-xs font-normal text-slate-400 block mt-1">Total incurred cost</span>
+                    <span className="font-sans text-xs font-normal text-muted block mt-1">Total incurred cost</span>
                   </div>
 
-                  <div className="space-y-2.5 text-xs border-t border-white/10 pt-4 text-slate-300">
+                  <div className="space-y-2.5 text-xs border-t border-line pt-4 text-fg-soft">
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Fulfilled Demand:</span>
-                      <span className="tabular-nums text-white">{p.fulfilled_units.toFixed(0)} / {p.total_demand.toFixed(0)}</span>
+                      <span className="text-muted">Fulfilled Demand:</span>
+                      <span className="tabular-nums text-fg">{p.fulfilled_units.toFixed(0)} / {p.total_demand.toFixed(0)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Lost Sales (Stockouts):</span>
+                      <span className="text-muted">Lost Sales (Stockouts):</span>
                       <span className={`tabular-nums ${p.lost_sales > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                         {p.lost_sales.toFixed(1)} units ({p.stockout_days} days)
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Orders Placed:</span>
-                      <span className="tabular-nums text-white">{p.orders_placed}</span>
+                      <span className="text-muted">Orders Placed:</span>
+                      <span className="tabular-nums text-fg">{p.orders_placed}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Holding Costs:</span>
-                      <span className="tabular-nums text-gold">${p.holding_cost.toFixed(2)}</span>
+                      <span className="text-muted">Holding Costs:</span>
+                      <span className="tabular-nums text-accent">${p.holding_cost.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Stockout Costs:</span>
+                      <span className="text-muted">Stockout Costs:</span>
                       <span className="tabular-nums text-rose-400">${p.stockout_cost.toFixed(2)}</span>
                     </div>
                   </div>
@@ -307,11 +307,11 @@ export const InventorySimulator: React.FC = () => {
 
           {/* Daily Trajectory Recharts Chart */}
           <div className="card p-6 rounded-xl space-y-4">
-            <h3 className="text-sm font-semibold text-white flex items-center space-x-2">
-              <BarChart2 className="w-4 h-4 text-gold" />
+            <h3 className="text-sm font-semibold text-fg flex items-center space-x-2">
+              <BarChart2 className="w-4 h-4 text-accent" />
               <span>Simulated Daily On-Hand Stock & Pipeline Trajectory</span>
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted">
               Daily discrete-event inventory trace showing actual demand consumption, arrivals of lead-time orders, and safety stock buffers.
             </p>
 

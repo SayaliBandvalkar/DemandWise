@@ -1,11 +1,15 @@
 /** @type {import('tailwindcss').Config} */
 
 /*
- * DemandWise design tokens — "dark & elegant".
- * Graphite surfaces, a single soft-gold accent, warm neutral text, and muted
- * status colours (sage / terracotta / ochre). Chart colours live in
+ * DemandWise design tokens — "Sage & Terracotta".
+ *
+ * Colours are semantic (what a colour is FOR, not what it looks like) and read
+ * from CSS variables defined in src/index.css. To change the palette, edit the
+ * variables there; no component needs to change. Chart colours live in
  * src/theme.ts and mirror these values.
  */
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
@@ -16,39 +20,45 @@ export default {
         mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
       colors: {
-        // Surfaces (darkest → lightest)
-        ink: {
-          950: '#0E0F11',
-          900: '#131417',
-          800: '#1A1C20',
-          700: '#22252A',
-          600: '#2D3137',
-          500: '#3A3F46',
+        // Page & surfaces
+        bg: v('bg'), // page background (linen)
+        surface: {
+          DEFAULT: v('surface'), // cards (ivory)
+          2: v('surface-2'), // inputs, subtle fills, table header
+          3: v('surface-3'), // hover fills
         },
-        // Single accent
-        gold: {
-          DEFAULT: '#C8A96A',
-          accent: '#B08E4F',
-          soft: '#E3CFA3',
+        line: {
+          DEFAULT: v('line'), // hairline borders / dividers
+          strong: v('line-strong'),
         },
-        // Warm off-white instead of pure white (also used for hairline borders via white/x)
-        white: '#F4F1EA',
-        // Warm neutral greys
-        slate: {
-          100: '#F2F0EB',
-          200: '#E4E1DA',
-          300: '#CBC7BE',
-          400: '#9C978D',
-          500: '#77736B',
-          700: '#45423D',
-          800: '#2E2C29',
+        // Text
+        fg: {
+          DEFAULT: v('fg'), // primary text & headings (forest ink)
+          soft: v('fg-soft'), // secondary body text
         },
-        // Muted status colours
-        emerald: { 300: '#B7CDB0', 400: '#8FB088', 500: '#6F9468' },
-        rose: { 200: '#F0CFC8', 300: '#E3A99D', 400: '#D08A7C', 500: '#B86B5C' },
-        amber: { 300: '#E6C98E', 400: '#D9B26A', 500: '#C0954A' },
-        violet: { 400: '#A99BC4' },
-        purple: { 400: '#A99BC4', 500: '#8C7DAA' },
+        muted: v('muted'), // labels, captions
+        subtle: v('subtle'), // least important text
+        // Brand accent
+        accent: {
+          DEFAULT: v('accent'), // terracotta
+          strong: v('accent-strong'),
+          soft: v('accent-soft'),
+        },
+        'on-accent': v('on-accent'), // text on accent fills
+        sage: v('sage'),
+        // Sidebar
+        nav: {
+          DEFAULT: v('nav'), // deep sage background
+          fg: v('nav-fg'),
+          muted: v('nav-muted'),
+          accent: v('nav-accent'),
+        },
+        // Status colours, tuned to stay readable on light surfaces
+        emerald: { 300: v('positive'), 400: v('positive'), 500: v('positive') },
+        rose: { 200: v('negative'), 300: v('negative'), 400: v('negative'), 500: v('negative') },
+        amber: { 300: v('warning'), 400: v('warning'), 500: v('warning') },
+        violet: { 400: v('tertiary') },
+        purple: { 400: v('tertiary'), 500: v('tertiary') },
       },
       letterSpacing: {
         label: '0.08em',

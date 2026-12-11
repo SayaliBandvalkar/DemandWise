@@ -60,11 +60,11 @@ export const UncertaintyCalibration: React.FC = () => {
       {/* Banner */}
       <div className="card p-6 rounded-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium text-white flex items-center space-x-2">
-            <Target className="w-5 h-5 text-gold" />
+          <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
+            <Target className="w-5 h-5 text-accent" />
             <span>Uncertainty Quantification & Conformal Calibration</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted mt-1">
             Compare distribution-free Split Conformal Prediction against in-sample Residual Bootstrap intervals at 80% and 95% nominal
             levels (LightGBM point forecasts).
           </p>
@@ -74,7 +74,7 @@ export const UncertaintyCalibration: React.FC = () => {
           <select
             value={seriesName}
             onChange={(e) => setSeriesName(e.target.value)}
-            className="bg-ink-800 border border-white/10 rounded-lg p-2.5 text-xs text-white max-w-[220px]"
+            className="bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg max-w-[220px]"
             aria-label="Series"
           >
             {levelGroups.length === 0 ? (
@@ -94,7 +94,7 @@ export const UncertaintyCalibration: React.FC = () => {
           <select
             value={horizon}
             onChange={(e) => setHorizon(Number(e.target.value))}
-            className="bg-ink-800 border border-white/10 rounded-lg p-2.5 text-xs text-white"
+            className="bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg"
             aria-label="Horizon"
           >
             {[7, 14, 21, 28].map((h) => (
@@ -106,7 +106,7 @@ export const UncertaintyCalibration: React.FC = () => {
           <button
             onClick={() => evaluate(seriesName, horizon)}
             disabled={loading}
-            className="px-4 py-2.5 rounded-xl bg-gold text-ink-950 font-bold text-xs flex items-center space-x-2 hover:bg-gold/90 transition disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl bg-accent text-on-accent font-bold text-xs flex items-center space-x-2 hover:bg-accent/90 transition disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
             <span>{loading ? 'Evaluating...' : 'Evaluate Calibration'}</span>
@@ -124,12 +124,12 @@ export const UncertaintyCalibration: React.FC = () => {
 
       {/* Calibration Comparison Table */}
       <div className="card p-6 rounded-xl space-y-4">
-        <h3 className="text-sm font-semibold text-white border-b border-white/10 pb-3 flex items-center space-x-2">
+        <h3 className="text-sm font-semibold text-fg border-b border-line pb-3 flex items-center space-x-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
           <span>
             Empirical Calibration Performance
             {data && (
-              <span className="text-slate-400 font-normal">
+              <span className="text-muted font-normal">
                 {' '}
                 · {data.series_name} · {data.horizon}-day horizon
               </span>
@@ -143,7 +143,7 @@ export const UncertaintyCalibration: React.FC = () => {
         {data && (
           <div className={`overflow-x-auto transition-opacity ${loading ? 'opacity-50' : ''}`}>
             <table className="w-full text-left text-[13px]">
-              <thead className="text-slate-400 text-[11px] uppercase tracking-label border-b border-white/10">
+              <thead className="text-muted text-[11px] uppercase tracking-label border-b border-line">
                 <tr>
                   <th className="p-3 font-medium">Interval Method</th>
                   <th className="p-3 font-medium">Nominal Level</th>
@@ -153,27 +153,27 @@ export const UncertaintyCalibration: React.FC = () => {
                   <th className="p-3 font-medium">Winkler Score (Lower is Better)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-line">
                 {data.summary_metrics.map((row) => {
                   const nominalPct = row.nominal_level * 100;
                   const ok = row.empirical_coverage >= nominalPct - COVERAGE_TOLERANCE_PP;
                   return (
-                    <tr key={`${row.method}-${row.nominal_level}`} className="hover:bg-ink-700/40">
-                      <td className="p-3 font-semibold text-white">{row.method}</td>
-                      <td className="p-3 text-gold">{nominalPct.toFixed(0)}%</td>
+                    <tr key={`${row.method}-${row.nominal_level}`} className="hover:bg-surface-2">
+                      <td className="p-3 font-semibold text-fg">{row.method}</td>
+                      <td className="p-3 text-accent">{nominalPct.toFixed(0)}%</td>
                       <td className={`p-3 font-bold ${ok ? 'text-emerald-400' : 'text-rose-400'}`}>{row.empirical_coverage.toFixed(1)}%</td>
-                      <td className="p-3 text-slate-300">
+                      <td className="p-3 text-fg-soft">
                         {row.coverage_error > 0 ? '+' : ''}
                         {row.coverage_error.toFixed(1)} pp
                       </td>
-                      <td className="p-3 text-slate-200">{row.mean_width.toFixed(2)}</td>
-                      <td className="p-3 text-gold font-bold">{row.winkler_score.toFixed(2)}</td>
+                      <td className="p-3 text-fg">{row.mean_width.toFixed(2)}</td>
+                      <td className="p-3 text-accent font-bold">{row.winkler_score.toFixed(2)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            <p className="text-[11px] text-slate-500 mt-3 font-sans">
+            <p className="text-[11px] text-subtle mt-3 font-sans">
               Coverage is shown green when within {COVERAGE_TOLERANCE_PP} percentage points of (or above) the nominal level. Test windows
               are short ({data.horizon} points), so coverage moves in steps of {(100 / Math.max(1, data.horizon)).toFixed(1)} pp.
             </p>
@@ -185,8 +185,8 @@ export const UncertaintyCalibration: React.FC = () => {
       {data && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="card p-6 rounded-xl">
-            <h4 className="eyebrow !text-slate-300 mb-1">Empirical Coverage vs. Nominal Confidence</h4>
-            <p className="text-[11px] text-slate-400 mb-4">Dashed lines mark the 80% and 95% nominal targets.</p>
+            <h4 className="eyebrow !text-fg-soft mb-1">Empirical Coverage vs. Nominal Confidence</h4>
+            <p className="text-[11px] text-muted mb-4">Dashed lines mark the 80% and 95% nominal targets.</p>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartRows}>
@@ -207,8 +207,8 @@ export const UncertaintyCalibration: React.FC = () => {
           </div>
 
           <div className="card p-6 rounded-xl">
-            <h4 className="eyebrow !text-slate-300 mb-1">Winkler Interval Score (Lower is Better)</h4>
-            <p className="text-[11px] text-slate-400 mb-4">Penalises both interval width and misses outside the interval.</p>
+            <h4 className="eyebrow !text-fg-soft mb-1">Winkler Interval Score (Lower is Better)</h4>
+            <p className="text-[11px] text-muted mb-4">Penalises both interval width and misses outside the interval.</p>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartRows}>
