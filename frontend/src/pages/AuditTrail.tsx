@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
-import { AuditLogRecord } from '../types';
+import { AuditLogRecord, AuditVerification } from '../types';
 import { EmptyState, ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
-import { AlertTriangle, CheckCircle2, Download, FileText, Filter, Hash, Lock, RefreshCw, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, FileText, Filter, Link2, Loader2, Lock, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
 
 const AUDIT_FETCH_LIMIT = 200; // backend maximum
 
@@ -13,6 +13,21 @@ export const AuditTrail: React.FC = () => {
   const [selectedLog, setSelectedLog] = useState<AuditLogRecord | null>(null);
 
   const [error, setError] = useState<string | null>(null);
+  const [verification, setVerification] = useState<AuditVerification | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
+  const verifyChain = useCallback(async () => {
+    setVerifying(true);
+    setVerifyError(null);
+    try {
+      setVerification(await api.verifyAuditChain());
+    } catch (e) {
+      setVerifyError(errorMessage(e, 'Verification failed'));
+    } finally {
+      setVerifying(false);
+    }
+  }, []);
 
   const fetchLogs = useCallback(async () => {
     setLoading(true);
@@ -25,7 +40,8 @@ export const AuditTrail: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+    verifyChain();
+  }, [verifyChain]);
 
   useEffect(() => {
     fetchLogs();
@@ -38,6 +54,8 @@ export const AuditTrail: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedLog]);
+
+  const flaggedIds = new Set((verification?.issues ?? []).map((i) => i.record_id).filter((id): id is number => id !== null));
 
   const eventTypes = ['ALL', ...Array.from(new Set(logs.map((l) => l.event_type)))];
 
@@ -66,8 +84,9 @@ export const AuditTrail: React.FC = () => {
             <span>Governance & Audit Ledger</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Append-only compliance audit log of dataset uploads, model executions, reconciliations, and inventory simulations. Each record
-            carries a SHA-256 fingerprint of its contents.
+            Append-only, SHA-256 hash-chained audit log of dataset uploads, model executions, reconciliations, and inventory
+            simulations. Each record's hash covers all of its fields and the previous record's hash, so any edit, deletion or
+            reordering breaks the chain.
           </p>
         </div>
 
@@ -107,13 +126,56 @@ export const AuditTrail: React.FC = () => {
           </div>
         </div>
 
-        <div className="glass-panel p-5 rounded-2xl flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-            <Hash className="w-6 h-6" />
+        <div
+          className={`glass-panel p-5 rounded-2xl flex items-center space-x-4 border ${
+            verification ? (verification.valid ? 'border-emerald-500/30' : 'border-rose-500/40') : 'border-transparent'
+          }`}
+        >
+          <div
+            className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+              verification && !verification.valid ? 'bg-rose-500/10 text-rose-400' : 'bg-emerald-500/10 text-emerald-400'
+            }`}
+          >
+            {verifying ? (
+              <Loader2 className="w-6 h-6 animate-spin" />
+            ) : verification && !verification.valid ? (
+              <ShieldAlert className="w-6 h-6" />
+            ) : (
+              <ShieldCheck className="w-6 h-6" />
+            )}
           </div>
-          <div>
-            <div className="text-sm font-bold text-white">SHA-256 Fingerprints</div>
-            <div className="text-xs text-slate-400">Per-record hash of timestamp, event, action & payload</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-white flex items-center justify-between gap-2">
+              <span>
+                {verifying && !verification
+                  ? 'Verifying chain…'
+                  : verifyError
+                  ? 'Verification unavailable'
+                  : verification?.valid
+                  ? 'Chain Verified'
+                  : verification
+                  ? 'Tampering Detected'
+                  : 'Not verified'}
+              </span>
+              <button
+                onClick={verifyChain}
+                disabled={verifying}
+                className="text-[11px] font-normal text-cyan underline hover:text-cyan/80 disabled:opacity-50"
+              >
+                Re-verify
+              </button>
+            </div>
+            <div className="text-xs text-slate-400 truncate">
+              {verifyError
+                ? verifyError
+                : verification
+                ? verification.valid
+                  ? `All ${verification.total_records} records intact (${verification.chained_records} chained${
+                      verification.legacy_records ? `, ${verification.legacy_records} legacy` : ''
+                    })`
+                  : `${verification.issues.length}${verification.issues_truncated ? '+' : ''} problem(s) found — see below`
+                : 'Recomputes every hash and link'}
+            </div>
           </div>
         </div>
 
@@ -127,6 +189,38 @@ export const AuditTrail: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {verification && !verification.valid && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-2" role="alert">
+          <div className="font-bold text-rose-300 flex items-center space-x-2">
+            <ShieldAlert className="w-4 h-4" />
+            <span>Audit chain integrity check failed</span>
+          </div>
+          <ul className="space-y-1 text-rose-200 font-mono">
+            {verification.issues.map((issue, i) => (
+              <li key={i}>
+                {issue.record_id !== null ? `#${issue.record_id}: ` : ''}
+                {issue.problem}
+              </li>
+            ))}
+            {verification.issues_truncated && <li>… further problems not shown</li>}
+          </ul>
+        </div>
+      )}
+
+      {verification && (
+        <div className="text-[11px] text-slate-500 font-mono flex flex-wrap items-center gap-x-3">
+          <span className="flex items-center space-x-1">
+            <Link2 className="w-3 h-3" />
+            <span>Chain head:</span>
+          </span>
+          <span className="text-slate-300 select-all break-all">{verification.head_hash}</span>
+          <span>· verified {verification.verified_at.slice(0, 19).replace('T', ' ')} UTC</span>
+          <span className="font-sans">
+            · Record this head hash outside the system to also detect a wholesale rewrite of the log.
+          </span>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="flex items-center space-x-3 text-xs">
@@ -168,13 +262,13 @@ export const AuditTrail: React.FC = () => {
                 <th className="p-3.5">Action</th>
                 <th className="p-3.5">Status</th>
                 <th className="p-3.5">Actor</th>
-                <th className="p-3.5">Fingerprint (SHA-256)</th>
+                <th className="p-3.5">Record Hash (SHA-256)</th>
                 <th className="p-3.5">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-navy-700/40">
+                <tr key={log.id} className={`hover:bg-navy-700/40 ${flaggedIds.has(log.id) ? 'bg-rose-500/10' : ''}`}>
                   <td className="p-3.5 text-slate-400">#{log.id}</td>
                   <td className="p-3.5 text-slate-300">{log.timestamp.slice(0, 19).replace('T', ' ')}</td>
                   <td className="p-3.5">
@@ -203,8 +297,27 @@ export const AuditTrail: React.FC = () => {
                   </td>
                   <td className="p-3.5 text-slate-400">{log.actor}</td>
                   <td className="p-3.5 text-slate-400 font-mono text-[11px]">
-                    <span title={log.record_hash} className="cursor-help text-cyan/80 hover:text-cyan">
-                      {log.record_hash.length > 14 ? `${log.record_hash.slice(0, 14)}…` : log.record_hash}
+                    <span className="flex items-center space-x-1.5">
+                      <span title={log.record_hash} className="cursor-help text-cyan/80 hover:text-cyan">
+                        {log.record_hash.length > 14 ? `${log.record_hash.slice(0, 14)}…` : log.record_hash}
+                      </span>
+                      {log.hash_version >= 2 ? (
+                        <span title="Hash-chained record" className="text-emerald-400">
+                          <Link2 className="w-3 h-3" />
+                        </span>
+                      ) : (
+                        <span
+                          title="Legacy record (written before chaining; verified individually)"
+                          className="text-[9px] px-1 rounded bg-slate-700 text-slate-300 font-sans"
+                        >
+                          legacy
+                        </span>
+                      )}
+                      {flaggedIds.has(log.id) && (
+                        <span title="Flagged by chain verification" className="text-rose-400">
+                          <ShieldAlert className="w-3 h-3" />
+                        </span>
+                      )}
                     </span>
                   </td>
                   <td className="p-3.5">
@@ -252,10 +365,32 @@ export const AuditTrail: React.FC = () => {
                 <span>Timestamp:</span>
                 <span className="text-white font-mono">{selectedLog.timestamp}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Record Fingerprint (SHA-256, truncated):</span>
-                <span className="text-cyan font-mono text-[11px] select-all">{selectedLog.record_hash}</span>
+              <div className="flex justify-between gap-4 text-slate-400">
+                <span className="shrink-0">Record Hash:</span>
+                <span className="text-cyan font-mono text-[11px] select-all break-all text-right">{selectedLog.record_hash}</span>
               </div>
+              <div className="flex justify-between gap-4 text-slate-400">
+                <span className="shrink-0">Previous Hash:</span>
+                <span className="text-slate-300 font-mono text-[11px] select-all break-all text-right">
+                  {selectedLog.prev_hash ?? '— (legacy record, not chained)'}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4 text-slate-400">
+                <span className="shrink-0">Hash Scheme:</span>
+                <span className="text-white text-right">
+                  {selectedLog.hash_version >= 2
+                    ? 'v2 · SHA-256 over previous hash + all fields'
+                    : 'v1 legacy · truncated SHA-256 of timestamp, event, action & payload'}
+                </span>
+              </div>
+              {flaggedIds.has(selectedLog.id) && (
+                <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">
+                  {verification?.issues
+                    .filter((i) => i.record_id === selectedLog.id)
+                    .map((i) => i.problem)
+                    .join(' · ')}
+                </div>
+              )}
             </div>
 
             <div>

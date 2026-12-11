@@ -4,6 +4,7 @@
 
 import {
   AuditLogRecord,
+  AuditVerification,
   BenchmarkResults,
   MonthlyTrendPoint,
   CalibrationResponse,
@@ -147,4 +148,5 @@ export const api = {
     fetchJson<DriftResponse>(`/monitoring/drift?series_name=${encodeURIComponent(seriesName)}`),
   getHealth: () => fetchJson<{ status: string; version: string }>('/health'),
   getAuditLogs: (limit = 50) => fetchJson<AuditLogRecord[]>(`/monitoring/audit?limit=${limit}`),
+  verifyAuditChain: () => fetchJson<AuditVerification>('/monitoring/audit/verify'),
 };

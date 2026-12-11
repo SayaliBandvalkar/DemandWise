@@ -9,7 +9,12 @@ import numpy as np
 import pandas as pd
 
 from backend.app.core.config import settings
-from backend.app.schemas.monitoring import AuditLogRecordResponse, DriftResponse
+from backend.app.schemas.monitoring import (
+    AuditChainIssue,
+    AuditLogRecordResponse,
+    AuditVerificationResponse,
+    DriftResponse,
+)
 from backend.app.services.data_service import DataService, audit_logger
 from backend.app.services.forecast_service import ForecastService
 from demandwise.monitoring.drift import calculate_psi, calculate_tracking_signal
@@ -105,6 +110,25 @@ class AnalyticsService:
                     actor=str(row["actor"]),
                     details=details_obj,
                     record_hash=str(row["record_hash"]),
+                    prev_hash=None if pd.isna(row["prev_hash"]) else str(row["prev_hash"]),
+                    hash_version=int(row["hash_version"]),
                 )
             )
         return records
+
+    @classmethod
+    def verify_audit_chain(cls) -> AuditVerificationResponse:
+        """Re-verify every audit record hash and chain link."""
+        from datetime import datetime, timezone
+
+        result = audit_logger.verify_chain()
+        return AuditVerificationResponse(
+            valid=result.valid,
+            total_records=result.total_records,
+            chained_records=result.chained_records,
+            legacy_records=result.legacy_records,
+            head_hash=result.head_hash,
+            verified_at=datetime.now(timezone.utc).isoformat(),
+            issues=[AuditChainIssue(record_id=i.record_id, problem=i.problem) for i in result.issues],
+            issues_truncated=result.issues_truncated,
+        )

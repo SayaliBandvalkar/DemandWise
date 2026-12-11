@@ -210,8 +210,26 @@ export interface AuditLogRecord {
   action: string;
   status: string;
   actor: string;
-  details: Record<string, any>;
+  details: Record<string, unknown>;
   record_hash: string;
+  prev_hash: string | null;
+  hash_version: number; // 1 = legacy (unchained), 2 = hash-chained
+}
+
+export interface AuditChainIssue {
+  record_id: number | null;
+  problem: string;
+}
+
+export interface AuditVerification {
+  valid: boolean;
+  total_records: number;
+  chained_records: number;
+  legacy_records: number;
+  head_hash: string;
+  verified_at: string;
+  issues: AuditChainIssue[];
+  issues_truncated: boolean;
 }
 
 // ---------------------------------------------------------------------------

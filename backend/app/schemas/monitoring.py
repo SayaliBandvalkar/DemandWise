@@ -26,3 +26,21 @@ class AuditLogRecordResponse(BaseModel):
     actor: str
     details: Dict[str, Any]
     record_hash: str
+    prev_hash: Optional[str] = None
+    hash_version: int = 1  # 1 = legacy (unchained), 2 = hash-chained
+
+
+class AuditChainIssue(BaseModel):
+    record_id: Optional[int] = None
+    problem: str
+
+
+class AuditVerificationResponse(BaseModel):
+    valid: bool
+    total_records: int
+    chained_records: int
+    legacy_records: int
+    head_hash: str
+    verified_at: str
+    issues: List[AuditChainIssue]
+    issues_truncated: bool = False

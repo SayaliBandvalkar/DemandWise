@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import { HierarchySummary, InventorySimResponse, PolicySummary } from '../types';
-import { Package, Play, ShieldAlert, DollarSign, TrendingDown, RefreshCw, BarChart2 } from 'lucide-react';
+import { Loader2, Package, Play, ShieldAlert, DollarSign, TrendingDown, RefreshCw, BarChart2 } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -100,7 +100,7 @@ export const InventorySimulator: React.FC = () => {
           disabled={loading}
           className="px-5 py-2.5 rounded-xl bg-cyan text-navy-950 font-bold text-xs flex items-center space-x-2 hover:bg-cyan/90 transition disabled:opacity-50 shadow-lg shadow-cyan/20"
         >
-          <Play className={`w-3.5 h-3.5 fill-current ${loading ? 'animate-spin' : ''}`} />
+          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
           <span>{loading ? 'Simulating Policy Runs...' : 'Run Simulation'}</span>
         </button>
       </div>
@@ -114,7 +114,7 @@ export const InventorySimulator: React.FC = () => {
 
       {/* Control Parameters Grid */}
       <div className="glass-panel p-6 rounded-2xl space-y-6">
-        <h3 className="text-xs font-bold text-white uppercase tracking-wider text-slate-300 border-b border-white/10 pb-3 flex items-center space-x-2">
+        <h3 className="text-xs font-bold text-white uppercase tracking-wider border-b border-white/10 pb-3 flex items-center space-x-2">
           <RefreshCw className="w-4 h-4 text-cyan" />
           <span>Simulation Parameters & Operational Costs</span>
         </h3>

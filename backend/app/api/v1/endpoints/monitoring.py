@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import List
 from fastapi import APIRouter, Query
 
-from backend.app.schemas.monitoring import AuditLogRecordResponse, DriftResponse
+from backend.app.schemas.monitoring import AuditLogRecordResponse, AuditVerificationResponse, DriftResponse
 from backend.app.services.analytics_service import AnalyticsService
 
 router = APIRouter()
@@ -19,5 +19,11 @@ def get_data_drift(series_name: str = Query(default="Total")):
 
 @router.get("/audit", response_model=List[AuditLogRecordResponse])
 def get_audit_trail(limit: int = Query(default=50, ge=1, le=200)):
-    """Fetch immutable SQLite audit logs with SHA-256 integrity verification."""
+    """Fetch the most recent hash-chained audit log records (newest first)."""
     return AnalyticsService.get_audit_logs(limit=limit)
+
+
+@router.get("/audit/verify", response_model=AuditVerificationResponse)
+def verify_audit_trail():
+    """Recompute every record hash and chain link and report any tampering."""
+    return AnalyticsService.verify_audit_chain()
