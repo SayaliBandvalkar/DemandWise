@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { ReconciliationResponse } from '../types';
 import { EmptyState, ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
-import { Scale, Play, CheckCircle2, Loader2 } from 'lucide-react';
+import { Play, Loader2 } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -46,36 +46,27 @@ export const ReconciliationLab: React.FC = () => {
     m.replace(/_/g, ' ');
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      {/* Control Banner */}
-      <div className="card p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
-            <Scale className="w-5 h-5 text-accent" />
-            <span>Reconciliation Lab</span>
-          </h2>
-          <p className="text-xs text-muted mt-1">
-            Reconcile uncoordinated base forecasts via{' '}
-            <span className="font-mono text-fg">
-              ỹ<sub>t</sub> = S · P · ŷ<sub>t</sub>
-            </span>{' '}
-            to guarantee exact hierarchical summation coherence.
-          </p>
-        </div>
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
+      {/* Controls */}
+      <div className="card p-5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <p className="text-xs text-muted max-w-md">
+          Forecasts made separately for each store and product rarely add up to the total. Each method below fixes that.
+        </p>
 
-        <div className="flex items-center space-x-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <select
+            aria-label="Forecast model"
             value={baseModel}
             onChange={(e) => setBaseModel(e.target.value)}
             className="bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg"
           >
-            <option value="lightgbm">LightGBM Regressor</option>
+            <option value="lightgbm">LightGBM</option>
             <option value="exponential_smoothing">Exponential Smoothing</option>
             <option value="seasonal_naive">Seasonal Naive</option>
             <option value="naive">Naive</option>
           </select>
           <label className="flex items-center space-x-2 text-xs text-fg-soft">
-            <span>Horizon</span>
+            <span>Days ahead</span>
             <select
               value={horizon}
               onChange={(e) => setHorizon(Number(e.target.value))}
@@ -83,7 +74,7 @@ export const ReconciliationLab: React.FC = () => {
             >
               {[7, 14, 21, 28].map((h) => (
                 <option key={h} value={h}>
-                  {h} days
+                  {h}
                 </option>
               ))}
             </select>
@@ -91,10 +82,10 @@ export const ReconciliationLab: React.FC = () => {
           <button
             onClick={() => runReconciliation(baseModel, horizon)}
             disabled={loading}
-            className="px-4 py-2.5 rounded-xl btn-gloss font-bold text-xs flex items-center space-x-2 disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl btn-gloss font-semibold text-xs flex items-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            <span>{loading ? 'Reconciling...' : 'Run Reconciliation'}</span>
+            <span>{loading ? 'Running…' : 'Run'}</span>
           </button>
         </div>
       </div>
@@ -102,22 +93,18 @@ export const ReconciliationLab: React.FC = () => {
       {error && <ErrorBanner message={error} onRetry={() => runReconciliation(baseModel, horizon)} onDismiss={() => setError(null)} />}
       {isStale && !loading && (
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
-          Settings changed — click <strong>Run Reconciliation</strong> to update. Results below use base model{' '}
-          {ranWith!.model.replace(/_/g, ' ')} over a {ranWith!.horizon}-day horizon.
+          Settings changed — click <strong>Run</strong> to update. Showing {ranWith!.model.replace(/_/g, ' ')}, {ranWith!.horizon} days.
         </div>
       )}
 
       {/* Comparative Matrix Table */}
-      <div className="card p-6 rounded-xl space-y-4">
-        <h3 className="text-sm font-semibold text-fg border-b border-line pb-3 flex items-center space-x-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>
-            Coherence & Accuracy Evaluation Across Methods
-            {data && <span className="text-muted font-normal"> · {data.base_model} base · {data.horizon}-day horizon</span>}
-          </span>
+      <div className="card p-5 sm:p-6 rounded-xl space-y-4">
+        <h3 className="text-sm font-semibold text-fg">
+          Methods compared
+          {data && <span className="text-muted font-normal"> · {data.base_model} · {data.horizon} days</span>}
         </h3>
 
-        {!data && loading && <LoadingBlock message="Fitting base forecasts across the hierarchy and reconciling…" />}
+        {!data && loading && <LoadingBlock message="Forecasting every level and reconciling…" />}
         {!data && !loading && !error && <EmptyState title="No reconciliation results yet." />}
 
         {data && (
@@ -126,11 +113,11 @@ export const ReconciliationLab: React.FC = () => {
             <thead className="text-muted text-[11px] uppercase tracking-label border-b border-line">
               <tr>
                 <th className="p-3 font-medium">Method</th>
-                <th className="p-3 font-medium">Coherent?</th>
-                <th className="p-3 font-medium">Max Coherence Error</th>
-                <th className="p-3 font-medium">Total Series MAE</th>
-                <th className="p-3 font-medium">Avg Bottom MAE</th>
-                <th className="p-3 font-medium">Total WAPE (%)</th>
+                <th className="p-3 font-medium">Adds up</th>
+                <th className="p-3 font-medium" title="Largest gap between a level and the sum of its parts">Largest gap</th>
+                <th className="p-3 font-medium" title="Mean absolute error of the total">Total error</th>
+                <th className="p-3 font-medium" title="Mean absolute error per product × store">Item error</th>
+                <th className="p-3 font-medium" title="WAPE of the total">Error %</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -138,20 +125,16 @@ export const ReconciliationLab: React.FC = () => {
                 <tr key={row.method} className="hover:bg-surface-2">
                   <td className="p-3 font-semibold text-fg">{prettyMethod(row.method)}</td>
                   <td className="p-3">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        row.is_coherent ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
-                      }`}
-                    >
-                      {row.is_coherent ? 'YES' : 'NO'}
+                    <span className={row.is_coherent ? 'text-emerald-400' : 'text-rose-400'}>
+                      {row.is_coherent ? 'Yes' : 'No'}
                     </span>
                   </td>
-                  <td className={`p-3 ${row.max_coherence_error > 0.001 ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}`}>
-                    {row.max_coherence_error.toFixed(4)}
+                  <td className={`p-3 tabular-nums ${row.max_coherence_error > 0.001 ? 'text-rose-400' : 'text-fg-soft'}`}>
+                    {row.max_coherence_error > 0.001 ? row.max_coherence_error.toFixed(2) : '0'}
                   </td>
                   <td className="p-3 text-fg">{row.total_series_mae.toFixed(2)}</td>
                   <td className="p-3 text-fg">{row.avg_bottom_mae.toFixed(2)}</td>
-                  <td className="p-3 text-accent font-bold">{row.total_wape_pct.toFixed(2)}%</td>
+                  <td className="p-3 text-fg">{row.total_wape_pct.toFixed(1)}%</td>
                 </tr>
               ))}
             </tbody>
@@ -160,46 +143,23 @@ export const ReconciliationLab: React.FC = () => {
         )}
       </div>
 
-      {/* Visual Comparison Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="card p-6 rounded-xl">
-          <h4 className="eyebrow !text-fg-soft mb-4">
-            Max Coherence Discrepancy by Method (Lower is Better)
-          </h4>
+      {/* Chart */}
+      {data && (
+        <div className="card p-5 sm:p-6 rounded-xl space-y-4">
+          <h3 className="text-sm font-semibold text-fg">Total error by method <span className="font-normal text-muted">· lower is better</span></h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.methods || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} opacity={0.5} />
+              <BarChart data={data.methods}>
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} opacity={0.5} vertical={false} />
                 <XAxis dataKey="method" stroke={chart.axis} fontSize={11} tickFormatter={prettyMethod} />
                 <YAxis stroke={chart.axis} fontSize={11} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                />
-                <Bar dataKey="max_coherence_error" fill={chart.primary} radius={[4, 4, 0, 0]} />
+                <Tooltip contentStyle={tooltipStyle} labelFormatter={(m) => prettyMethod(String(m))} formatter={(v) => [Number(v).toFixed(2), 'Total error']} />
+                <Bar dataKey="total_series_mae" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={64} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
-
-        <div className="card p-6 rounded-xl">
-          <h4 className="eyebrow !text-fg-soft mb-4">
-            Total Enterprise MAE (Top-Level Accuracy)
-          </h4>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.methods || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} opacity={0.5} />
-                <XAxis dataKey="method" stroke={chart.axis} fontSize={11} tickFormatter={prettyMethod} />
-                <YAxis stroke={chart.axis} fontSize={11} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                />
-                <Bar dataKey="total_series_mae" fill={chart.secondary} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

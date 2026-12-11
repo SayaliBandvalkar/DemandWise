@@ -15,49 +15,56 @@ import { AuditTrail } from './pages/AuditTrail';
 
 const tabMetadata: Record<NavTab, { title: string; subtitle: string }> = {
   overview: {
-    title: 'Executive Overview',
-    subtitle: 'High-level demand metrics, revenue volume, and hierarchical coherence status',
+    title: 'Overview',
+    subtitle: 'Sales, revenue and key results at a glance',
   },
   data: {
-    title: 'Data Management & Quality Profiler',
-    subtitle: 'Hierarchical dataset validation, summary statistics, and demo data generator',
+    title: 'Data',
+    subtitle: 'Upload and check your sales data',
   },
   hierarchy: {
-    title: 'Hierarchy Explorer & Summing Matrix',
-    subtitle: 'Interactive structural tree traversal and non-zero matrix S visualization',
+    title: 'Hierarchy',
+    subtitle: 'How products and stores add up to the total',
   },
   forecast: {
-    title: 'Forecast Studio & Point Estimators',
-    subtitle: 'Statistical, intermittent, and gradient-boosted time series modeling',
+    title: 'Forecast',
+    subtitle: 'Predict demand for any product, store or region',
   },
   reconciliation: {
-    title: 'Hierarchical Reconciliation Lab',
-    subtitle: 'Bottom-Up, Top-Down, and MinT shrinkage optimal projection',
+    title: 'Reconciliation',
+    subtitle: 'Make forecasts add up across every level',
   },
   uncertainty: {
-    title: 'Uncertainty & Conformal Calibration',
-    subtitle: 'Distribution-free Split Conformal Prediction vs Residual Bootstrap intervals',
+    title: 'Uncertainty',
+    subtitle: 'How trustworthy the forecast ranges are',
   },
   inventory: {
-    title: 'Downstream Inventory Simulator',
-    subtitle: 'Discrete-event (s, S) replenishment policy evaluation under demand uncertainty',
+    title: 'Inventory',
+    subtitle: 'Test reorder policies before using them',
   },
   evaluation: {
-    title: 'Model Evaluation & Benchmark Leaderboard',
-    subtitle: 'Scale-free MASE, RMSSE, and multi-tier accuracy verification',
+    title: 'Model Evaluation',
+    subtitle: 'Which forecasting model works best',
   },
   monitoring: {
-    title: 'Experiments, Concept Drift & Monitoring',
-    subtitle: 'PSI distribution shift surveillance and stress-test ablation experiments',
+    title: 'Drift & Monitoring',
+    subtitle: 'Spot changes in demand and forecast bias',
   },
   audit: {
-    title: 'Cryptographic Governance & Audit Trail',
-    subtitle: 'SHA-256 hash-chained, tamper-evident audit log of all system operations',
+    title: 'Audit Trail',
+    subtitle: 'A tamper-proof record of every action',
   },
 };
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [navOpen, setNavOpen] = useState(false);
+
+  const selectTab = (tab: NavTab) => {
+    setActiveTab(tab);
+    setNavOpen(false);
+    window.scrollTo({ top: 0 });
+  };
   const currentMeta = tabMetadata[activeTab];
 
   const renderActivePage = () => {
@@ -89,13 +96,13 @@ export const App: React.FC = () => {
 
   return (
     <div className="flex min-h-screen bg-bg text-fg font-sans selection:bg-accent-soft selection:text-fg">
-      {/* Fixed Left Navigation */}
-      <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} />
+      {/* Left navigation: static on desktop, slide-out drawer on phones and tablets */}
+      <Sidebar activeTab={activeTab} onSelectTab={selectTab} open={navOpen} onClose={() => setNavOpen(false)} />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <Header title={currentMeta.title} subtitle={currentMeta.subtitle} />
-        <main className="flex-1 overflow-y-auto">
+        <Header title={currentMeta.title} subtitle={currentMeta.subtitle} onMenuClick={() => setNavOpen(true)} />
+        <main className="flex-1 min-w-0">
           {renderActivePage()}
         </main>
       </div>

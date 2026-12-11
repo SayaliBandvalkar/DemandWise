@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
-import { HierarchySummary, InventorySimResponse, PolicySummary } from '../types';
-import { Loader2, Package, Play, ShieldAlert, DollarSign, TrendingDown, RefreshCw, BarChart2, ShieldCheck, TrendingUp, Settings2 } from 'lucide-react';
+import { HierarchySummary, InventorySimResponse } from '../types';
+import { Loader2, Play, ShieldAlert, ShieldCheck, TrendingUp, Settings2 } from 'lucide-react';
 import {
-  LineChart,
   Line,
   XAxis,
   YAxis,
@@ -83,29 +82,7 @@ export const InventorySimulator: React.FC = () => {
   }, []);
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      {/* Header Banner */}
-      <div className="card p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
-            <Package className="w-5 h-5 text-accent" />
-            <span>Downstream Inventory Decision Simulation</span>
-          </h2>
-          <p className="text-xs text-muted mt-1">
-            Evaluate (s, S) replenishment policies across Baseline, Forecast-Driven, and Uncertainty-Aware safety stock models.
-          </p>
-        </div>
-
-        <button
-          onClick={handleSimulate}
-          disabled={loading}
-          className="px-5 py-2.5 rounded-xl btn-gloss font-bold text-xs flex items-center space-x-2 disabled:opacity-50"
-        >
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-          <span>{loading ? 'Simulating Policy Runs...' : 'Run Simulation'}</span>
-        </button>
-      </div>
-
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
       {error && (
         <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center space-x-2">
           <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -114,15 +91,22 @@ export const InventorySimulator: React.FC = () => {
       )}
 
       {/* Control Parameters Grid */}
-      <div className="card p-6 rounded-xl space-y-6">
-        <h3 className="text-xs font-bold text-fg uppercase tracking-wider border-b border-line pb-3 flex items-center space-x-2">
-          <RefreshCw className="w-4 h-4 text-accent" />
-          <span>Simulation Parameters & Operational Costs</span>
-        </h3>
+      <div className="card p-5 sm:p-6 rounded-xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+          <h3 className="text-sm font-semibold text-fg">Settings</h3>
+          <button
+            onClick={handleSimulate}
+            disabled={loading}
+            className="px-5 py-2.5 rounded-xl btn-gloss font-semibold text-xs flex items-center gap-2 disabled:opacity-50"
+          >
+            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+            <span>{loading ? 'Simulating…' : 'Run simulation'}</span>
+          </button>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
           <div>
-            <label className="block text-xs font-medium text-fg-soft mb-2">Target SKU</label>
+            <label className="block text-xs font-medium text-fg-soft mb-2">Product</label>
             <select
               value={skuId}
               onChange={(e) => setSkuId(e.target.value)}
@@ -135,7 +119,7 @@ export const InventorySimulator: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-fg-soft mb-2">Store Location</label>
+            <label className="block text-xs font-medium text-fg-soft mb-2">Store</label>
             <select
               value={storeId}
               onChange={(e) => setStoreId(e.target.value)}
@@ -149,7 +133,7 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Lead Time (Days)</span>
+              <span>Delivery time (days)</span>
               <span className="text-accent font-mono">{leadTime}d</span>
             </div>
             <input
@@ -164,7 +148,7 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Review Period (Days)</span>
+              <span>Reorder every (days)</span>
               <span className="text-accent font-mono">{reviewPeriod}d</span>
             </div>
             <input
@@ -179,7 +163,7 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Target Service Level</span>
+              <span>Target in-stock rate</span>
               <span className="text-accent font-mono">{(serviceLevel * 100).toFixed(0)}%</span>
             </div>
             <input
@@ -195,7 +179,7 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Holding Cost ($/unit/day)</span>
+              <span>Storage cost ($/unit/day)</span>
               <span className="text-accent font-mono">${holdingCost.toFixed(2)}</span>
             </div>
             <input
@@ -211,7 +195,7 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Stockout Penalty ($/unit)</span>
+              <span>Lost-sale cost ($/unit)</span>
               <span className="text-rose-400 font-mono">${stockoutPenalty.toFixed(2)}</span>
             </div>
             <input
@@ -227,7 +211,7 @@ export const InventorySimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs text-fg-soft mb-2">
-              <span>Fixed Order Cost ($/order)</span>
+              <span>Cost per order ($)</span>
               <span className="text-accent font-mono">${orderingCost.toFixed(2)}</span>
             </div>
             <input
@@ -256,48 +240,39 @@ export const InventorySimulator: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className={`card relative p-6 rounded-xl ${isUncertainty ? '!border-accent/40' : ''}`}
+                  className={`card p-5 sm:p-6 rounded-xl ${isUncertainty ? '!border-accent/40' : ''}`}
                 >
-                  {isUncertainty && <span className="absolute inset-x-6 top-0 h-px bg-accent/70" aria-hidden />}
                   <div className="flex items-center justify-between mb-4">
                     <span className={`eyebrow flex items-center gap-2 ${isUncertainty ? '!text-accent' : ''}`}>
                       <PolicyIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      {isUncertainty ? 'Uncertainty-Aware' : isForecast ? 'Forecast-Driven' : 'Static Baseline'}
+                      {isUncertainty ? 'Risk-aware' : isForecast ? 'Forecast-based' : 'Fixed rule'}
                     </span>
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] border ${
                       p.fill_rate_pct >= serviceLevel * 98 ? 'border-emerald-500/30 text-emerald-300' : 'border-amber-500/30 text-amber-300'
                     }`}>
-                      {p.fill_rate_pct.toFixed(1)}% Fill Rate
+                      {p.fill_rate_pct.toFixed(1)}% in stock
                     </span>
                   </div>
 
                   <div className="font-serif text-[26px] leading-tight text-fg mb-4">
                     ${p.total_cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    <span className="font-sans text-xs font-normal text-muted block mt-1">Total incurred cost</span>
+                    <span className="font-sans text-xs font-normal text-muted block mt-1">Total cost</span>
                   </div>
 
                   <div className="space-y-2.5 text-xs border-t border-line pt-4 text-fg-soft">
                     <div className="flex justify-between">
-                      <span className="text-muted">Fulfilled Demand:</span>
+                      <span className="text-muted">Units delivered</span>
                       <span className="tabular-nums text-fg">{p.fulfilled_units.toFixed(0)} / {p.total_demand.toFixed(0)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted">Lost Sales (Stockouts):</span>
+                      <span className="text-muted">Lost sales</span>
                       <span className={`tabular-nums ${p.lost_sales > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                         {p.lost_sales.toFixed(1)} units ({p.stockout_days} days)
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted">Orders Placed:</span>
+                      <span className="text-muted">Orders placed</span>
                       <span className="tabular-nums text-fg">{p.orders_placed}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted">Holding Costs:</span>
-                      <span className="tabular-nums text-accent">${p.holding_cost.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted">Stockout Costs:</span>
-                      <span className="tabular-nums text-rose-400">${p.stockout_cost.toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
@@ -306,16 +281,10 @@ export const InventorySimulator: React.FC = () => {
           </div>
 
           {/* Daily Trajectory Recharts Chart */}
-          <div className="card p-6 rounded-xl space-y-4">
-            <h3 className="text-sm font-semibold text-fg flex items-center space-x-2">
-              <BarChart2 className="w-4 h-4 text-accent" />
-              <span>Simulated Daily On-Hand Stock & Pipeline Trajectory</span>
-            </h3>
-            <p className="text-xs text-muted">
-              Daily discrete-event inventory trace showing actual demand consumption, arrivals of lead-time orders, and safety stock buffers.
-            </p>
+          <div className="card p-5 sm:p-6 rounded-xl space-y-4">
+            <h3 className="text-sm font-semibold text-fg">Daily stock level</h3>
 
-            <div className="h-80 w-full pt-4">
+            <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.daily_trajectory}>
                   <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
@@ -328,7 +297,7 @@ export const InventorySimulator: React.FC = () => {
                   <Area
                     type="monotone"
                     dataKey="ending_stock"
-                    name="On-Hand Ending Stock"
+                    name="Stock on hand"
                     stroke={chart.primary}
                     fillOpacity={0.16}
                     fill={chart.primary}
@@ -337,7 +306,7 @@ export const InventorySimulator: React.FC = () => {
                   <Line
                     type="monotone"
                     dataKey="actual_demand"
-                    name="Actual Daily Demand"
+                    name="Demand"
                     stroke={chart.warning}
                     strokeWidth={1.5}
                     dot={false}
@@ -352,7 +321,7 @@ export const InventorySimulator: React.FC = () => {
                   <Line
                     type="stepAfter"
                     dataKey="orders_arrived"
-                    name="Orders Arrived"
+                    name="Deliveries"
                     stroke={chart.positive}
                     strokeWidth={1.5}
                     strokeDasharray="4 4"

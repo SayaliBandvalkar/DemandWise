@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { ForecastResponse } from '../types';
 import { ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
-import { TrendingUp, Play, CheckCircle2, Loader2 } from 'lucide-react';
+import { Play, Loader2 } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -75,77 +75,63 @@ export const ForecastStudio: React.FC = () => {
   }
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      {/* Control Panel */}
-      <div className="card p-6 rounded-xl space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
-              <TrendingUp className="w-5 h-5 text-accent" />
-              <span>Forecast Studio</span>
-            </h2>
-            <p className="text-xs text-muted mt-1">
-              Select any hierarchical node and evaluate multi-horizon point predictions with zero future data leakage.
-            </p>
-          </div>
-
-          <button
-            onClick={() => handleRunForecast(selectedSeries, selectedModel, horizon)}
-            disabled={loading}
-            className="px-5 py-2.5 rounded-xl btn-gloss font-bold text-xs flex items-center space-x-2 disabled:opacity-50"
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
+      {/* Controls */}
+      <div className="card p-5 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] gap-5 items-end">
+        <div>
+          <label className="text-xs font-medium text-fg-soft block mb-1.5">Series</label>
+          <select
+            value={selectedSeries}
+            onChange={(e) => setSelectedSeries(e.target.value)}
+            className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg focus:outline-none focus:border-accent"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-            <span>{loading ? 'Forecasting...' : 'Run Forecast Model'}</span>
-          </button>
+            {allSeries.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-3 border-t border-line">
-          <div>
-            <label className="text-xs font-semibold text-fg-soft block mb-1.5">Hierarchical Series:</label>
-            <select
-              value={selectedSeries}
-              onChange={(e) => setSelectedSeries(e.target.value)}
-              className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg focus:outline-none focus:border-accent"
-            >
-              {allSeries.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-fg-soft block mb-1.5">Forecasting Model:</label>
-            <select
-              value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value)}
-              className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg focus:outline-none focus:border-accent"
-            >
-              {models.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-xs font-semibold text-fg-soft mb-1.5">
-              <span>Forecast Horizon:</span>
-              <span className="text-accent font-mono">{horizon} days</span>
-            </div>
-            <input
-              type="range"
-              min={7}
-              max={28}
-              step={7}
-              value={horizon}
-              onChange={(e) => setHorizon(Number(e.target.value))}
-              className="w-full accent-accent"
-            />
-          </div>
+        <div>
+          <label className="text-xs font-medium text-fg-soft block mb-1.5">Model</label>
+          <select
+            value={selectedModel}
+            onChange={(e) => setSelectedModel(e.target.value)}
+            className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-xs text-fg focus:outline-none focus:border-accent"
+          >
+            {models.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
         </div>
+
+        <div className="pb-1">
+          <div className="flex justify-between text-xs font-medium text-fg-soft mb-2">
+            <span>Days ahead</span>
+            <span className="text-accent tabular-nums">{horizon}</span>
+          </div>
+          <input
+            type="range"
+            min={7}
+            max={28}
+            step={7}
+            value={horizon}
+            onChange={(e) => setHorizon(Number(e.target.value))}
+            className="w-full accent-accent"
+          />
+        </div>
+
+        <button
+          onClick={() => handleRunForecast(selectedSeries, selectedModel, horizon)}
+          disabled={loading}
+          className="px-5 py-2.5 rounded-xl btn-gloss font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
+          <span>{loading ? 'Forecasting…' : 'Run forecast'}</span>
+        </button>
       </div>
 
       {optionsError && <ErrorBanner message={optionsError} onDismiss={() => setOptionsError(null)} />}
@@ -158,53 +144,44 @@ export const ForecastStudio: React.FC = () => {
       )}
       {isStale && !loading && (
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
-          Settings changed — click <strong>Run Forecast Model</strong> to update. Results below are for{' '}
-          {forecastData!.model_name} on {forecastData!.series_name}, {forecastData!.horizon}-day horizon.
+          Settings changed — click <strong>Run forecast</strong> to update. Showing{' '}
+          {forecastData!.model_name} on {forecastData!.series_name}, {forecastData!.horizon} days.
         </div>
       )}
 
-      {/* Accuracy Badges */}
+      {/* Accuracy */}
       {forecastData && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div className="card p-4 rounded-xl text-center">
-            <span className="eyebrow block">MAE</span>
-            <span className="font-serif text-[22px] leading-tight text-fg mt-1 block">{forecastData.metrics.mae}</span>
-          </div>
-          <div className="card p-4 rounded-xl text-center">
-            <span className="eyebrow block">RMSE</span>
-            <span className="font-serif text-[22px] leading-tight text-fg mt-1 block">{forecastData.metrics.rmse}</span>
-          </div>
-          <div className="card p-4 rounded-xl text-center">
-            <span className="eyebrow block">MASE</span>
-            <span className="font-serif text-[22px] leading-tight text-accent mt-1 block">{forecastData.metrics.mase}</span>
-          </div>
-          <div className="card p-4 rounded-xl text-center">
-            <span className="eyebrow block">Normalized Bias</span>
-            <span className="font-serif text-[22px] leading-tight text-fg mt-1 block">{forecastData.metrics.norm_bias_pct}%</span>
-          </div>
-          <div className="card p-4 rounded-xl text-center">
-            <span className="eyebrow block">WAPE</span>
-            <span className="font-serif text-[22px] leading-tight text-emerald-400 mt-1 block">{forecastData.metrics.wape_pct}%</span>
-          </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: 'Average error', value: `${forecastData.metrics.mae}`, hint: 'Mean absolute error, in units' },
+            { label: 'Error %', value: `${forecastData.metrics.wape_pct}%`, hint: 'Weighted absolute percentage error (WAPE)' },
+            { label: 'Bias', value: `${forecastData.metrics.norm_bias_pct}%`, hint: 'Positive means the forecast runs high' },
+            {
+              label: 'vs. simple forecast',
+              value: `${forecastData.metrics.mase}`,
+              hint: 'MASE: below 1 beats a naive forecast',
+              cls: forecastData.metrics.mase < 1 ? 'text-emerald-400' : 'text-accent',
+            },
+          ].map((m) => (
+            <div key={m.label} className="card p-4 rounded-xl" title={m.hint}>
+              <span className="eyebrow block">{m.label}</span>
+              <span className={`font-serif text-[24px] leading-tight mt-1 block ${m.cls ?? 'text-fg'}`}>{m.value}</span>
+            </div>
+          ))}
         </div>
       )}
 
       {/* Main Forecast Chart */}
-      <div className="card p-6 rounded-xl">
-        <div className="flex items-center justify-between mb-4">
+      <div className="card p-5 sm:p-6 rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
           <div>
-            <h3 className="text-sm font-semibold text-fg flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>
-                {forecastData
-                  ? `${forecastData.model_name} Predictions vs. Ground-Truth Actuals (${forecastData.series_name})`
-                  : 'Predictions vs. Ground-Truth Actuals'}
-              </span>
+            <h3 className="text-sm font-semibold text-fg">
+              {forecastData ? `Forecast vs. actual · ${forecastData.series_name}` : 'Forecast vs. actual'}
             </h3>
             <p className="text-xs text-muted mt-0.5">
               {forecastData
-                ? `Historical train series (last ${forecastData.historical_tail.length} days, to ${forecastData.train_end_date}) followed by ${forecastData.horizon}-day held-out test predictions from ${forecastData.test_start_date}.`
-                : 'Historical train series followed by held-out test predictions.'}
+                ? `${forecastData.model_name} · ${forecastData.horizon} days forecast from ${forecastData.test_start_date}, compared with what actually sold.`
+                : 'Choose a series and model, then run the forecast.'}
             </p>
           </div>
         </div>
@@ -212,7 +189,7 @@ export const ForecastStudio: React.FC = () => {
         <div className={`h-80 w-full transition-opacity ${loading && forecastData ? 'opacity-50' : ''}`}>
           {!forecastData ? (
             loading ? (
-              <LoadingBlock message="Training model and forecasting…" className="h-full" />
+              <LoadingBlock message="Forecasting…" className="h-full" />
             ) : (
               <div className="h-full flex items-center justify-center text-xs text-muted">No forecast yet.</div>
             )
@@ -227,8 +204,8 @@ export const ForecastStudio: React.FC = () => {
               />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
               <Line type="monotone" dataKey="history" stroke={chart.muted} strokeWidth={1.5} dot={false} name="History" />
-              <Line type="monotone" dataKey="actual" stroke={chart.positive} strokeWidth={2.5} name="Test Actuals" />
-              <Line type="monotone" dataKey="forecast" stroke={chart.primary} strokeWidth={2.5} strokeDasharray="4 4" name="Point Forecast" />
+              <Line type="monotone" dataKey="actual" stroke={chart.positive} strokeWidth={2.5} name="Actual" />
+              <Line type="monotone" dataKey="forecast" stroke={chart.primary} strokeWidth={2.5} strokeDasharray="4 4" name="Forecast" />
             </LineChart>
           </ResponsiveContainer>
           )}

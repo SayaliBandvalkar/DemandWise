@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { HierarchySummary, SummingMatrixData } from '../types';
 import { ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
-import { Layers, Network, Table } from 'lucide-react';
+import { Network } from 'lucide-react';
 
 const MAX_PREVIEW_NODES = 4;
 
@@ -52,7 +52,7 @@ export const HierarchyExplorer: React.FC = () => {
 
   if (error && !hierarchy) {
     return (
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         <ErrorBanner message={error} onRetry={load} />
       </div>
     );
@@ -63,57 +63,37 @@ export const HierarchyExplorer: React.FC = () => {
     .filter((r) => levelFilter === 'all' || r.level === levelFilter);
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
       {error && <ErrorBanner message={error} onRetry={load} />}
 
-      {/* Top Banner */}
-      <div className="card p-6 rounded-xl">
-        <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
-          <Layers className="w-5 h-5 text-accent" />
-          <span>Mathematical Hierarchy & Summing Matrix S</span>
-        </h2>
-        <p className="text-xs text-muted mt-1">
-          Structural summing mapping satisfying <span className="font-mono text-fg">y<sub>t</sub> = S · b<sub>t</sub></span>,
-          where <span className="font-mono text-fg">b<sub>t</sub> ∈ ℝ<sup>k</sup></span> are the bottom-level series and{' '}
-          <span className="font-mono text-fg">y<sub>t</sub> ∈ ℝ<sup>m</sup></span> is every series in the hierarchy.
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div className="p-4 bg-surface-2 rounded-xl border border-line">
-            <span className="eyebrow">Total Series (m)</span>
-            <div className="font-serif text-[26px] leading-tight text-fg mt-1">{hierarchy?.m_total_series ?? '-'}</div>
-          </div>
-          <div className="p-4 bg-surface-2 rounded-xl border border-line">
-            <span className="eyebrow">Bottom Series (k)</span>
-            <div className="font-serif text-[26px] leading-tight text-accent mt-1">{hierarchy?.k_bottom_series ?? '-'}</div>
-          </div>
-          <div className="p-4 bg-surface-2 rounded-xl border border-line">
-            <span className="eyebrow">Matrix S Dimensions</span>
-            <div className="font-serif text-xl leading-tight text-fg mt-1">
-              {matrixData ? `${matrixData.shape[0]} × ${matrixData.shape[1]}` : '-'}
-            </div>
-          </div>
-          <div className="p-4 bg-surface-2 rounded-xl border border-line">
-            <span className="eyebrow">Hierarchy Depth</span>
-            <div className="font-serif text-[26px] leading-tight text-emerald-400 mt-1">
-              {hierarchy ? `${hierarchy.levels.length} Tiers` : '-'}
-            </div>
-            {hierarchy && <div className="text-[10px] text-muted mt-1 truncate">{hierarchy.levels.join(' › ')}</div>}
-          </div>
+      {/* Key numbers */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="card p-5 rounded-xl">
+          <span className="eyebrow">Series in total</span>
+          <div className="font-serif text-[28px] leading-tight text-fg mt-1">{hierarchy?.m_total_series ?? '-'}</div>
+        </div>
+        <div className="card p-5 rounded-xl">
+          <span className="eyebrow">Product × store series</span>
+          <div className="font-serif text-[28px] leading-tight text-fg mt-1">{hierarchy?.k_bottom_series ?? '-'}</div>
+        </div>
+        <div className="card p-5 rounded-xl">
+          <span className="eyebrow">Levels</span>
+          <div className="font-serif text-[28px] leading-tight text-fg mt-1">{hierarchy ? hierarchy.levels.length : '-'}</div>
+          {hierarchy && <div className="text-[11px] text-muted mt-1 truncate">{hierarchy.levels.join(' › ')}</div>}
         </div>
       </div>
 
       {/* Hierarchy Tree Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {[
-          { title: 'Regional Aggregates', items: hierarchy?.regions ?? [], color: 'text-accent' },
-          { title: 'Store Aggregates', items: hierarchy?.stores ?? [], color: 'text-violet-400' },
-          { title: 'Product Categories', items: hierarchy?.categories ?? [], color: 'text-emerald-400' },
+          { title: 'Regions', items: hierarchy?.regions ?? [] },
+          { title: 'Stores', items: hierarchy?.stores ?? [] },
+          { title: 'Categories', items: hierarchy?.categories ?? [] },
         ].map((group) => (
-          <div key={group.title} className="card p-6 rounded-xl space-y-3">
+          <div key={group.title} className="card p-5 rounded-xl space-y-3">
             <h3 className="text-sm font-semibold text-fg flex items-center justify-between border-b border-line pb-2">
               <span className="flex items-center space-x-2">
-                <Network className={`w-4 h-4 ${group.color}`} />
+                <Network className="w-4 h-4 text-accent" />
                 <span>{group.title}</span>
               </span>
               <span className="text-xs text-muted tabular-nums">{group.items.length}</span>
@@ -134,20 +114,18 @@ export const HierarchyExplorer: React.FC = () => {
       </div>
 
       {/* Summing Matrix Visualizer */}
-      <div className="card p-6 rounded-xl space-y-4">
-        <div className="flex items-center justify-between gap-4">
+      <div className="card p-5 sm:p-6 rounded-xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-semibold text-fg flex items-center space-x-2">
-              <Table className="w-4 h-4 text-accent" />
-              <span>Summing Matrix S Aggregation Mappings</span>
-            </h3>
+            <h3 className="text-sm font-semibold text-fg">What adds up to what</h3>
             <p className="text-xs text-muted mt-1">
-              Each row of S and the bottom SKU × store nodes that sum into it ({rows.length} of {matrixData?.shape[0] ?? 0} rows shown).
+              Each series and the product × store series that sum into it ({rows.length} of {matrixData?.shape[0] ?? 0} shown).
             </p>
           </div>
           <select
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
+            aria-label="Level"
             className="bg-surface-2 border border-line rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent"
           >
             <option value="all">All levels</option>
@@ -163,9 +141,9 @@ export const HierarchyExplorer: React.FC = () => {
           <table className="w-full text-left text-[13px]">
             <thead className="bg-surface-2 text-muted text-[11px] uppercase tracking-label sticky top-0 border-b border-line">
               <tr>
-                <th className="p-3 font-medium">Series Name (Row)</th>
+                <th className="p-3 font-medium">Series</th>
                 <th className="p-3 font-medium">Level</th>
-                <th className="p-3 font-medium">Contributing Bottom Nodes</th>
+                <th className="p-3 font-medium">Made up of</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -175,13 +153,13 @@ export const HierarchyExplorer: React.FC = () => {
                 return (
                   <tr key={name} className="hover:bg-surface-2">
                     <td className="p-3 font-semibold text-fg">{name}</td>
-                    <td className="p-3 text-accent">{level}</td>
+                    <td className="p-3 text-fg-soft">{level}</td>
                     <td className="p-3 text-muted">
                       {isIdentity ? (
-                        'Self (identity row)'
+                        'Itself'
                       ) : (
                         <span title={nodes.join(', ')}>
-                          <span className="text-fg font-semibold">{nodes.length}</span> bottom series
+                          <span className="text-fg font-semibold">{nodes.length}</span> series
                           {nodes.length > 0 && (
                             <span className="text-subtle">
                               {' '}

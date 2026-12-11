@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { DataQualityResult, DatasetSummary } from '../types';
 import { ErrorBanner, LoadingBlock, errorMessage, notifyDatasetChanged } from '../components/Status';
-import { Database, UploadCloud, RefreshCw, CheckCircle2, AlertCircle, AlertTriangle, Info } from 'lucide-react';
+import { UploadCloud, RefreshCw, CheckCircle2, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 
 const countCls = (n: number | undefined) => (n ? 'text-rose-400' : 'text-emerald-400');
 
@@ -85,7 +85,6 @@ export const DataManagement: React.FC = () => {
   };
 
   const errorIssues = quality?.issues.filter((i) => i.severity === 'ERROR') ?? [];
-  const otherIssues = quality?.issues.filter((i) => i.severity !== 'ERROR') ?? [];
   const missingValueTotal = quality ? Object.values(quality.missing_values).reduce((a, b) => a + b, 0) : 0;
   const integrityOk =
     !!quality &&
@@ -97,31 +96,7 @@ export const DataManagement: React.FC = () => {
     missingValueTotal === 0;
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      {/* Top Banner & Generation Actions */}
-      <div className="card p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-medium text-fg flex items-center space-x-2">
-            <Database className="w-5 h-5 text-accent" />
-            <span>Dataset Controls & Ingestion</span>
-          </h2>
-          <p className="text-xs text-muted mt-1">
-            Manage the active retail hierarchy dataset or replace it with a deterministic synthetic sample.
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-3 shrink-0">
-          <button
-            onClick={handleGenerate}
-            disabled={generating || uploading}
-            className="px-4 py-2.5 rounded-lg btn-soft text-accent text-xs font-semibold flex items-center space-x-2 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
-            <span>{generating ? 'Generating…' : 'Generate Synthetic Sample'}</span>
-          </button>
-        </div>
-      </div>
-
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
       {actionError && <ErrorBanner message={actionError} onDismiss={() => setActionError(null)} />}
       {actionSuccess && (
         <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs flex items-center justify-between">
@@ -136,19 +111,19 @@ export const DataManagement: React.FC = () => {
       )}
 
       {/* Upload Zone */}
-      <div className="card p-6 rounded-xl border-dashed border-2 border-line hover:border-accent/40 transition-all text-center">
+      <div className="card p-6 sm:p-8 rounded-xl border-dashed border-2 border-line hover:border-accent/40 transition-all text-center">
         <UploadCloud className="w-8 h-8 text-accent mx-auto mb-2" />
-        <h3 className="text-sm font-semibold text-fg">Upload Custom Retail CSV</h3>
+        <h3 className="text-sm font-semibold text-fg">Upload your sales data</h3>
         <p className="text-xs text-muted mt-1 max-w-md mx-auto">
-          File must contain mandatory fields:{' '}
-          <code>date, sku_id, category, store_id, region, units_sold, unit_price, unit_cost</code>
+          A CSV with columns: date, sku_id, category, store_id, region, units_sold, unit_price, unit_cost
         </p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <label
-          className={`mt-4 inline-block px-4 py-2 rounded-lg btn-gloss text-xs font-bold ${
+          className={`inline-block px-4 py-2 rounded-lg btn-gloss text-xs font-semibold ${
             uploading || generating ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
           }`}
         >
-          {uploading ? 'Uploading & validating…' : 'Browse CSV File'}
+          {uploading ? 'Uploading…' : 'Choose CSV file'}
           <input
             ref={fileInputRef}
             type="file"
@@ -158,32 +133,41 @@ export const DataManagement: React.FC = () => {
             className="hidden"
           />
         </label>
+          <button
+            onClick={handleGenerate}
+            disabled={generating || uploading}
+            className="px-4 py-2 rounded-lg btn-soft text-fg-soft text-xs font-semibold flex items-center gap-2 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
+            <span>{generating ? 'Creating…' : 'Use sample data'}</span>
+          </button>
+        </div>
       </div>
 
       {loadError && <ErrorBanner message={loadError} onRetry={loadData} />}
-      {loading && !summary && !loadError && <LoadingBlock message="Loading dataset diagnostics…" />}
+      {loading && !summary && !loadError && <LoadingBlock message="Loading dataset…" />}
 
       {/* Dataset Metadata & Quality Diagnostics Grid */}
       {(summary || quality) && (
         <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
           {/* Active Dataset Stats */}
           <div className="card p-6 rounded-xl space-y-4">
-            <h3 className="text-sm font-semibold text-fg tracking-tight border-b border-line pb-3">Active Dataset Properties</h3>
+            <h3 className="text-sm font-semibold text-fg tracking-tight border-b border-line pb-3">Current dataset</h3>
             <div className="grid grid-cols-2 gap-4 text-xs">
               <div className="col-span-2">
-                <span className="text-muted block">Source:</span>
+                <span className="text-muted block">File</span>
                 <span className="font-mono text-fg break-all">{summary?.source_name || '-'}</span>
               </div>
               <div>
-                <span className="text-muted block">Total Records:</span>
+                <span className="text-muted block">Rows</span>
                 <span className="font-semibold text-fg text-sm">{summary ? summary.total_records.toLocaleString() : '-'}</span>
               </div>
               <div>
-                <span className="text-muted block">Date Range:</span>
-                <span className="font-semibold text-fg">{summary ? `${summary.date_min} to ${summary.date_max}` : '-'}</span>
+                <span className="text-muted block">Dates</span>
+                <span className="font-semibold text-fg">{summary ? `${summary.date_min} – ${summary.date_max}` : '-'}</span>
               </div>
               <div>
-                <span className="text-muted block">Hierarchy Shape:</span>
+                <span className="text-muted block">Structure</span>
                 <span className="font-semibold text-fg">
                   {summary
                     ? `${summary.num_regions} regions · ${summary.num_stores} stores · ${summary.num_categories} categories · ${summary.num_skus} SKUs`
@@ -191,13 +175,13 @@ export const DataManagement: React.FC = () => {
                 </span>
               </div>
               <div>
-                <span className="text-muted block">Bottom SKU x Store Series:</span>
-                <span className="font-semibold text-accent text-sm">
+                <span className="text-muted block">Product × store series</span>
+                <span className="font-semibold text-fg text-sm">
                   {summary ? `${summary.num_skus * summary.num_stores} series` : '-'}
                 </span>
               </div>
               <div>
-                <span className="text-muted block">Zero-Demand Sparsity:</span>
+                <span className="text-muted block">Days with no sales</span>
                 <span className="font-semibold text-fg">{summary ? `${summary.zero_demand_percentage}%` : '-'}</span>
               </div>
             </div>
@@ -206,16 +190,16 @@ export const DataManagement: React.FC = () => {
           {/* Validation Scorecard */}
           <div className="card p-6 rounded-xl space-y-4">
             <div className="flex items-center justify-between border-b border-line pb-3">
-              <h3 className="text-sm font-semibold text-fg tracking-tight">Data Quality & Schema Diagnostics</h3>
+              <h3 className="text-sm font-semibold text-fg tracking-tight">Data checks</h3>
               {quality && (
                 <span
-                  className={`text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
                     quality.is_valid
                       ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                       : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
                   }`}
                 >
-                  {quality.is_valid ? 'Schema Validated' : 'Validation Error'}
+                  {quality.is_valid ? (integrityOk ? 'All good' : 'Passed with warnings') : 'Needs attention'}
                 </span>
               )}
             </div>
@@ -223,34 +207,26 @@ export const DataManagement: React.FC = () => {
             {quality ? (
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between py-1 border-b border-line">
-                  <span className="text-muted">Negative Quantity Violations:</span>
+                  <span className="text-muted">Negative quantities</span>
                   <span className={`font-mono font-semibold ${countCls(quality.negative_quantity_count)}`}>
                     {quality.negative_quantity_count}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-line">
-                  <span className="text-muted">Duplicate Primary Keys:</span>
+                  <span className="text-muted">Duplicate rows</span>
                   <span className={`font-mono font-semibold ${countCls(quality.duplicate_rows_count)}`}>
                     {quality.duplicate_rows_count}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-line">
-                  <span className="text-muted">Missing Date Slots:</span>
+                  <span className="text-muted">Missing dates</span>
                   <span className={`font-mono font-semibold ${countCls(quality.missing_dates_count)}`}>
                     {quality.missing_dates_count}
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-line">
-                  <span className="text-muted">Missing Values:</span>
-                  <span className={`font-mono font-semibold ${countCls(missingValueTotal)}`}>{missingValueTotal}</span>
-                </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-muted">Integrity Status:</span>
-                  <span className={`font-semibold ${integrityOk ? 'text-emerald-400' : 'text-amber-400'}`}>
-                    {integrityOk
-                      ? 'All checks passed'
-                      : `${errorIssues.length} error(s), ${otherIssues.length} warning(s)`}
-                  </span>
+                  <span className="text-muted">Missing values</span>
+                  <span className={`font-mono font-semibold ${countCls(missingValueTotal)}`}>{missingValueTotal}</span>
                 </div>
 
                 {quality.issues.length > 0 && (
@@ -284,7 +260,7 @@ export const DataManagement: React.FC = () => {
                 )}
               </div>
             ) : (
-              <p className="text-xs text-muted">Quality diagnostics unavailable.</p>
+              <p className="text-xs text-muted">Checks unavailable.</p>
             )}
           </div>
         </div>
