@@ -54,3 +54,21 @@ def test_top_down_coherence(simple_summing_matrix):
 
     max_err, _ = coherence_error(y_reconciled, simple_summing_matrix.matrix, k=2)
     assert max_err < 1e-6
+
+
+def test_mint_stays_coherent_and_non_negative_when_projection_goes_negative(simple_summing_matrix):
+    # A tiny b2 forecast next to a total far below b1 pushes the projected b2 below zero.
+    # Clipping each level separately used to break coherence; clipping the bottom
+    # level and re-aggregating must keep every level adding up.
+    y_hat = np.array([[2.0, 3.0], [10.0, 12.0], [0.1, 0.0]])
+    rng = np.random.default_rng(0)
+    residuals = rng.normal(size=(3, 30))
+
+    results = ForecastReconciler(simple_summing_matrix).reconcile_all(y_hat, residuals=residuals)
+
+    for name in ("bottom_up", "top_down", "mint_shrink"):
+        y = results[name].reconciled_forecasts
+        max_err, _ = coherence_error(y, simple_summing_matrix.matrix, k=2)
+        assert max_err < 1e-9, name
+        assert (y >= 0).all(), name
+        assert results[name].is_coherent, name

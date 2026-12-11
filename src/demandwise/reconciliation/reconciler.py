@@ -72,9 +72,9 @@ class BottomUpReconciler:
         """Apply y_tilde = S @ b_hat."""
         S = self.sm.matrix
         k = self.sm.k
-        b_hat = y_hat[-k:]
-        y_tilde = S @ b_hat
-        return np.maximum(0.0, y_tilde)
+        # Clip at the bottom level, then aggregate, so the result stays coherent.
+        b_hat = np.maximum(0.0, y_hat[-k:])
+        return S @ b_hat
 
 
 class TopDownReconciler:
@@ -111,15 +111,14 @@ class TopDownReconciler:
 
         if y_hat.ndim == 1:
             b_tilde = proportions * y_total
-            y_tilde = S @ b_tilde
         else:
             if proportions.ndim == 1:
                 b_tilde = proportions[:, np.newaxis] * y_total[np.newaxis, :]
             else:
                 b_tilde = proportions * y_total[np.newaxis, :]
-            y_tilde = S @ b_tilde
 
-        return np.maximum(0.0, y_tilde)
+        # Clip at the bottom level, then aggregate, so the result stays coherent.
+        return S @ np.maximum(0.0, b_tilde)
 
 
 class MinTReconciler:
@@ -192,9 +191,10 @@ class MinTReconciler:
             self.fit()
 
         S = self.sm.matrix
-        b_tilde = self.P @ y_hat
-        y_tilde = S @ b_tilde
-        return np.maximum(0.0, y_tilde)
+        # Demand cannot be negative. Clipping every level independently would break
+        # coherence, so clip the reconciled bottom forecasts and re-aggregate them.
+        b_tilde = np.maximum(0.0, self.P @ y_hat)
+        return S @ b_tilde
 
 
 class ForecastReconciler:
