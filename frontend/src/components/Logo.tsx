@@ -20,7 +20,7 @@ export const LogoMark: React.FC<{ size?: number; className?: string; title?: str
     aria-label={title}
     aria-hidden={title ? undefined : true}
   >
-    <rect x="1" y="1" width="62" height="62" rx="16" fill="#3F5245" stroke="#F3EFE7" strokeOpacity="0.22" strokeWidth="1.5" />
+    <rect x="1" y="1" width="62" height="62" rx="16" fill="#28382D" stroke="#F3EFE7" strokeOpacity="0.22" strokeWidth="1.5" />
     {/* glossy top highlight */}
     <path d="M17 3.6H47" stroke="#FFFFFF" strokeOpacity="0.32" strokeWidth="1.4" strokeLinecap="round" />
     <path
@@ -29,9 +29,9 @@ export const LogoMark: React.FC<{ size?: number; className?: string; title?: str
       strokeWidth="3"
       strokeLinejoin="round"
     />
-    <rect x="24" y="35" width="4" height="8" rx="1" fill="#C0714F" />
-    <rect x="30.5" y="30" width="4" height="13" rx="1" fill="#D38B69" />
-    <rect x="37" y="24" width="4" height="19" rx="1" fill="#E8A98B" />
+    <rect x="24" y="35" width="4" height="8" rx="1" fill="#B85A33" />
+    <rect x="30.5" y="30" width="4" height="13" rx="1" fill="#D2774D" />
+    <rect x="37" y="24" width="4" height="19" rx="1" fill="#E6946A" />
   </svg>
 );
 

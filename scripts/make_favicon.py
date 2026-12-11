@@ -20,12 +20,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 PUBLIC = Path(__file__).resolve().parent.parent / "frontend" / "public"
 
-BG = (63, 82, 69, 255)  # #3F5245 deep sage
+BG = (40, 56, 45, 255)  # #28382D dark sage
 IVORY = (243, 239, 231, 255)  # #F3EFE7 linen
 RING = (243, 239, 231, 56)
-TERRACOTTA = (192, 113, 79, 255)  # #C0714F
-TERRACOTTA_MID = (211, 139, 105, 255)  # #D38B69
-TERRACOTTA_SOFT = (232, 169, 139, 255)  # #E8A98B
+TERRACOTTA = (184, 90, 51, 255)  # #B85A33
+TERRACOTTA_MID = (210, 119, 77, 255)  # #D2774D
+TERRACOTTA_SOFT = (230, 148, 106, 255)  # #E6946A
 TEXT = (47, 58, 49, 255)  # #2F3A31 forest ink (wordmark is for light backgrounds)
 
 SS = 8  # supersampling factor for smooth edges

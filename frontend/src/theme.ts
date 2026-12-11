@@ -3,9 +3,9 @@
  * Mirrors the CSS variables in src/index.css ("Sage & Terracotta").
  */
 export const chart = {
-  primary: '#C0714F', // terracotta — main series
-  primarySoft: '#E0A688', // light clay
-  secondary: '#7F9A79', // sage — comparison series
+  primary: '#A44E2C', // terracotta — main series
+  primarySoft: '#D38660', // light clay
+  secondary: '#5C7C56', // sage — comparison series
   tertiary: '#8E6E8C', // dusty plum
   positive: '#4F7F4B',
   negative: '#B24A3D',

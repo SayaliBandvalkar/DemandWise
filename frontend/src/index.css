@@ -25,18 +25,18 @@
   --muted: 110 119 104; /* #6E7768 */
   --subtle: 149 156 143; /* #959C8F */
 
-  --accent: 192 113 79; /* #C0714F terracotta */
-  --accent-strong: 166 90 59; /* #A65A3B */
-  --accent-soft: 233 195 176; /* #E9C3B0 */
+  --accent: 164 78 44; /* #A44E2C deep terracotta */
+  --accent-strong: 128 57 29; /* #80391D burnt clay */
+  --accent-soft: 224 172 146; /* #E0AC92 */
   --on-accent: 255 248 242; /* #FFF8F2 */
-  --sage: 143 168 138; /* #8FA88A */
+  --sage: 104 134 98; /* #688662 */
 
-  --nav: 63 82 69; /* #3F5245 deep sage */
+  --nav: 40 56 45; /* #28382D dark sage */
   --nav-fg: 236 240 232; /* #ECF0E8 */
-  --nav-muted: 172 189 168; /* #ACBDA8 */
-  --nav-accent: 232 169 139; /* #E8A98B soft terracotta (on sage) */
+  --nav-muted: 158 180 154; /* #9EB49A */
+  --nav-accent: 230 148 106; /* #E6946A terracotta (on dark sage) */
 
-  --positive: 79 127 75; /* #4F7F4B */
+  --positive: 58 108 54; /* #3A6C36 */
   --negative: 178 74 61; /* #B24A3D brick */
   --warning: 164 120 37; /* #A47825 ochre */
   --tertiary: 142 110 140; /* #8E6E8C dusty plum */
