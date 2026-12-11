@@ -13,6 +13,8 @@ class DriftResponse(BaseModel):
     max_tracking_signal: float
     tracking_signal_alert: bool
     summary: str
+    tracking_signal_model: str = ""
+    tracking_signal_window_days: int = 0
 
 
 class AuditLogRecordResponse(BaseModel):

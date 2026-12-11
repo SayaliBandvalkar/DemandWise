@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
-import { InventorySimResponse, PolicySummary } from '../types';
+import { HierarchySummary, InventorySimResponse, PolicySummary } from '../types';
 import { Package, Play, ShieldAlert, DollarSign, TrendingDown, RefreshCw, BarChart2 } from 'lucide-react';
 import {
   LineChart,
@@ -16,8 +16,19 @@ import {
 } from 'recharts';
 
 export const InventorySimulator: React.FC = () => {
-  const [skuId, setSkuId] = useState('SKU_001');
-  const [storeId, setStoreId] = useState('Store_01');
+  const [skuId, setSkuId] = useState('SKU0001');
+  const [storeId, setStoreId] = useState('ST001');
+  const [hierarchy, setHierarchy] = useState<HierarchySummary | null>(null);
+
+  useEffect(() => {
+    api.getHierarchySummary().then(setHierarchy).catch(() => setHierarchy(null));
+  }, []);
+
+  // Bottom series are "<sku>_<store>"; derive the real option lists from them.
+  const skuOptions = hierarchy
+    ? Array.from(new Set(hierarchy.bottom_series.map((b) => b.slice(0, b.lastIndexOf('_'))))).sort()
+    : [skuId];
+  const storeOptions = hierarchy ? hierarchy.stores : [storeId];
   const [leadTime, setLeadTime] = useState(5);
   const [reviewPeriod, setReviewPeriod] = useState(7);
   const [serviceLevel, setServiceLevel] = useState(0.95);
@@ -101,10 +112,9 @@ export const InventorySimulator: React.FC = () => {
               onChange={(e) => setSkuId(e.target.value)}
               className="w-full bg-navy-800 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan"
             >
-              {Array.from({ length: 12 }, (_, i) => {
-                const id = `SKU_${String(i + 1).padStart(3, '0')}`;
-                return <option key={id} value={id}>{id}</option>;
-              })}
+              {skuOptions.map((id) => (
+                <option key={id} value={id}>{id}</option>
+              ))}
             </select>
           </div>
 
@@ -115,7 +125,7 @@ export const InventorySimulator: React.FC = () => {
               onChange={(e) => setStoreId(e.target.value)}
               className="w-full bg-navy-800 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan"
             >
-              {['Store_01', 'Store_02', 'Store_03', 'Store_04'].map((s) => (
+              {storeOptions.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>

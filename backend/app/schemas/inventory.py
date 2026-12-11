@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 
 
 class InventorySimRequest(BaseModel):
-    sku_id: str = Field(default="SKU_001")
-    store_id: str = Field(default="Store_01")
+    sku_id: str = Field(default="SKU0001")
+    store_id: str = Field(default="ST001")
     lead_time_days: int = Field(default=5, ge=1, le=21)
     review_period_days: int = Field(default=7, ge=1, le=14)
     target_service_level: float = Field(default=0.95, ge=0.80, le=0.99)

@@ -11,6 +11,7 @@ import pandas as pd
 from backend.app.core.config import settings
 from backend.app.schemas.monitoring import AuditLogRecordResponse, DriftResponse
 from backend.app.services.data_service import DataService, audit_logger
+from backend.app.services.forecast_service import ForecastService
 from demandwise.monitoring.drift import calculate_psi, calculate_tracking_signal
 
 
@@ -57,12 +58,19 @@ class AnalyticsService:
             level = "SIGNIFICANT"
             summary = "Significant distributional shift detected. Retraining is strongly recommended."
 
-        # Tracking signal on last 14 days
-        test_acts = target[:14]
-        # Baseline mean forecast
-        mean_base = float(np.mean(baseline[-14:]))
-        fc_dummy = np.full(len(test_acts), mean_base)
-        _, max_ts = calculate_tracking_signal(test_acts, fc_dummy)
+        # Tracking signal: fit a real forecaster on the baseline window and
+        # measure cumulative bias of its predictions over the target window.
+        ts_model_name = "lightgbm"
+        try:
+            model = ForecastService.get_model_instance(ts_model_name)
+            model.fit(full_series.iloc[: n_total - 28])
+            forecasts = np.asarray(model.predict(len(target)), dtype=float)
+        except Exception:
+            ts_model_name = "seasonal_naive"
+            model = ForecastService.get_model_instance(ts_model_name)
+            model.fit(full_series.iloc[: n_total - 28])
+            forecasts = np.asarray(model.predict(len(target)), dtype=float)
+        _, max_ts = calculate_tracking_signal(target, forecasts)
 
         return DriftResponse(
             series_name=series_name,
@@ -71,6 +79,8 @@ class AnalyticsService:
             max_tracking_signal=round(max_ts, 2),
             tracking_signal_alert=max_ts > 4.0,
             summary=summary,
+            tracking_signal_model=getattr(model, "name", ts_model_name),
+            tracking_signal_window_days=len(target),
         )
 
     @classmethod

@@ -23,8 +23,8 @@ class InventoryService:
     @classmethod
     def simulate_policies(
         cls,
-        sku_id: str = "SKU_001",
-        store_id: str = "Store_01",
+        sku_id: str = "SKU0001",
+        store_id: str = "ST001",
         lead_time_days: int = 5,
         review_period_days: int = 7,
         target_service_level: float = 0.95,
@@ -35,13 +35,14 @@ class InventoryService:
     ) -> InventorySimResponse:
         tree, wide_df = DataService.get_hierarchy_tree()
 
-        # Target bottom series identifier: e.g. "SKU_001_Store_01"
+        # Bottom series are named "<sku_id>_<store_id>", e.g. "SKU0001_ST001".
+        # Accept a hierarchy-style "Store_" prefix on the store id as well.
+        if store_id.startswith("Store_"):
+            store_id = store_id[len("Store_"):]
         target_series = f"{sku_id}_{store_id}"
         if target_series not in wide_df.columns:
             target_series = tree.bottom_series[0]
-            parts = target_series.split("_")
-            sku_id = f"{parts[0]}_{parts[1]}"
-            store_id = f"{parts[2]}_{parts[3]}" if len(parts) >= 4 else "Store_01"
+            sku_id, store_id = target_series.rsplit("_", 1)
 
         actual_demand = wide_df[target_series].iloc[-horizon:].values
         dates = [d.strftime("%Y-%m-%d") for d in wide_df.index[-horizon:]]

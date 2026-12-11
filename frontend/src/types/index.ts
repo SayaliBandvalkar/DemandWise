@@ -175,6 +175,22 @@ export interface DriftResponse {
   max_tracking_signal: number;
   tracking_signal_alert: boolean;
   summary: string;
+  tracking_signal_model: string;
+  tracking_signal_window_days: number;
+}
+
+export interface AblationStressRow {
+  Policy: string;
+  'Total Demand': number;
+  'Fulfilled Units': number;
+  'Lost Sales': number;
+  'Fill Rate (%)': number;
+  'Stockout Days': number;
+  'Orders Placed': number;
+  'Holding Cost ($)': number;
+  'Stockout Cost ($)': number;
+  'Ordering Cost ($)': number;
+  'Total Cost ($)': number;
 }
 
 export interface AuditLogRecord {
