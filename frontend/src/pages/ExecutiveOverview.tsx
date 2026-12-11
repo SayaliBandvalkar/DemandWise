@@ -6,6 +6,7 @@ import { ErrorBanner, LoadingBlock, errorMessage, DATASET_CHANGED_EVENT } from '
 import { BenchmarkStaleNotice } from '../components/BenchmarkStaleNotice';
 import { Activity, DollarSign, Package, AlertTriangle } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { chart, tooltipStyle } from '../theme';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -133,18 +134,18 @@ export const ExecutiveOverview: React.FC = () => {
       </div>
 
       {/* Main Trend Chart */}
-      <div className="glass-panel p-6 rounded-2xl">
+      <div className="card p-6 rounded-xl">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-base font-bold text-white tracking-tight">Enterprise Hierarchical Demand Dynamics</h2>
+            <h2 className="text-lg font-medium text-white tracking-tight">Enterprise Hierarchical Demand Dynamics</h2>
             <p className="text-xs text-slate-400 mt-1">
               Monthly consolidated retail volume across all stores
               {hasPartial && ' · * partial month (incomplete data)'}
             </p>
           </div>
           <div className="flex items-center space-x-2 text-xs">
-            <span className="flex items-center space-x-1.5 text-cyan font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan inline-block" />
+            <span className="flex items-center space-x-1.5 text-gold font-medium">
+              <span className="w-2.5 h-2.5 rounded-full bg-gold inline-block" />
               <span>Units sold</span>
             </span>
           </div>
@@ -157,32 +158,26 @@ export const ExecutiveOverview: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="cyanArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00E5FF" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#00E5FF" stopOpacity={0.0} />
+                  <linearGradient id="goldArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={chart.primary} stopOpacity={0.18} />
+                    <stop offset="95%" stopColor={chart.primary} stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#17375E" opacity={0.5} />
-                <XAxis dataKey="label" stroke="#64748B" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} opacity={0.5} />
+                <XAxis dataKey="label" stroke={chart.axis} fontSize={11} />
                 <YAxis
-                  stroke="#64748B"
+                  stroke={chart.axis}
                   fontSize={11}
                   tickFormatter={(val) => (val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`)}
                 />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0F2744',
-                    borderColor: 'rgba(0, 229, 255, 0.4)',
-                    borderRadius: '8px',
-                    color: '#F8FAFC',
-                    fontSize: '12px',
-                  }}
+                  contentStyle={tooltipStyle}
                   formatter={(value, _name, item) => [
                     `${fmtInt(Number(value))} units · ${fmtMoney(Number(item?.payload?.revenue ?? 0))} revenue`,
                     `${item?.payload?.days ?? '?'} days of data`,
                   ]}
                 />
-                <Area type="monotone" dataKey="units" stroke="#00E5FF" strokeWidth={2.5} fillOpacity={1} fill="url(#cyanArea)" />
+                <Area type="monotone" dataKey="units" stroke={chart.primary} strokeWidth={2.5} fillOpacity={1} fill="url(#goldArea)" />
               </AreaChart>
             </ResponsiveContainer>
           )}
@@ -191,7 +186,7 @@ export const ExecutiveOverview: React.FC = () => {
 
       {/* System Highlights Banner (all figures computed from live data / benchmark artifacts) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="glass-panel p-5 rounded-xl border-l-4 border-l-cyan">
+        <div className="card p-5 rounded-xl border-l-4 border-l-gold">
           <div className="text-xs font-bold text-white uppercase tracking-wider">Hierarchical Summing</div>
           <p className="text-xs text-slate-300 mt-2 leading-relaxed">
             {hierarchy ? (
@@ -207,7 +202,7 @@ export const ExecutiveOverview: React.FC = () => {
             )}
           </p>
         </div>
-        <div className="glass-panel p-5 rounded-xl border-l-4 border-l-emerald-400">
+        <div className="card p-5 rounded-xl border-l-4 border-l-emerald-400">
           <div className="text-xs font-bold text-white uppercase tracking-wider">Conformal Calibration</div>
           <p className="text-xs text-slate-300 mt-2 leading-relaxed">
             {conformal95 && bootstrap95 ? (
@@ -220,7 +215,7 @@ export const ExecutiveOverview: React.FC = () => {
             )}
           </p>
         </div>
-        <div className="glass-panel p-5 rounded-xl border-l-4 border-l-violet-400">
+        <div className="card p-5 rounded-xl border-l-4 border-l-violet-400">
           <div className="text-xs font-bold text-white uppercase tracking-wider">Uncertainty-Aware Inventory</div>
           <p className="text-xs text-slate-300 mt-2 leading-relaxed">
             {stressAware && stressBase ? (

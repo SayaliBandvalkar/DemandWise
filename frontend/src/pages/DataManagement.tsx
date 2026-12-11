@@ -99,10 +99,10 @@ export const DataManagement: React.FC = () => {
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
       {/* Top Banner & Generation Actions */}
-      <div className="glass-panel p-6 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="card p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center space-x-2">
-            <Database className="w-5 h-5 text-cyan" />
+          <h2 className="text-xl font-medium text-white flex items-center space-x-2">
+            <Database className="w-5 h-5 text-gold" />
             <span>Dataset Controls & Ingestion</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
@@ -110,11 +110,11 @@ export const DataManagement: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 shrink-0">
           <button
             onClick={handleGenerate}
             disabled={generating || uploading}
-            className="px-4 py-2.5 rounded-lg bg-navy-700 hover:bg-navy-600 border border-white/10 text-cyan text-xs font-semibold flex items-center space-x-2 transition disabled:opacity-50"
+            className="px-4 py-2.5 rounded-lg bg-ink-700 hover:bg-ink-600 border border-white/10 text-gold text-xs font-semibold flex items-center space-x-2 transition disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
             <span>{generating ? 'Generating…' : 'Generate Synthetic Sample'}</span>
@@ -136,16 +136,16 @@ export const DataManagement: React.FC = () => {
       )}
 
       {/* Upload Zone */}
-      <div className="glass-panel p-6 rounded-2xl border-dashed border-2 border-white/10 hover:border-cyan/40 transition-all text-center">
-        <UploadCloud className="w-8 h-8 text-cyan mx-auto mb-2" />
-        <h3 className="text-sm font-bold text-white">Upload Custom Retail CSV</h3>
+      <div className="card p-6 rounded-xl border-dashed border-2 border-white/10 hover:border-gold/40 transition-all text-center">
+        <UploadCloud className="w-8 h-8 text-gold mx-auto mb-2" />
+        <h3 className="text-sm font-semibold text-white">Upload Custom Retail CSV</h3>
         <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
           File must contain mandatory fields:{' '}
           <code>date, sku_id, category, store_id, region, units_sold, unit_price, unit_cost</code>
         </p>
         <label
-          className={`mt-4 inline-block px-4 py-2 rounded-lg bg-cyan text-navy-950 text-xs font-bold transition ${
-            uploading || generating ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-cyan/90'
+          className={`mt-4 inline-block px-4 py-2 rounded-lg bg-gold text-ink-950 text-xs font-bold transition ${
+            uploading || generating ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-gold/90'
           }`}
         >
           {uploading ? 'Uploading & validating…' : 'Browse CSV File'}
@@ -167,8 +167,8 @@ export const DataManagement: React.FC = () => {
       {(summary || quality) && (
         <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
           {/* Active Dataset Stats */}
-          <div className="glass-panel p-6 rounded-2xl space-y-4">
-            <h3 className="text-sm font-bold text-white tracking-tight border-b border-white/10 pb-3">Active Dataset Properties</h3>
+          <div className="card p-6 rounded-xl space-y-4">
+            <h3 className="text-sm font-semibold text-white tracking-tight border-b border-white/10 pb-3">Active Dataset Properties</h3>
             <div className="grid grid-cols-2 gap-4 text-xs">
               <div className="col-span-2">
                 <span className="text-slate-400 block">Source:</span>
@@ -192,7 +192,7 @@ export const DataManagement: React.FC = () => {
               </div>
               <div>
                 <span className="text-slate-400 block">Bottom SKU x Store Series:</span>
-                <span className="font-semibold text-cyan text-sm">
+                <span className="font-semibold text-gold text-sm">
                   {summary ? `${summary.num_skus * summary.num_stores} series` : '-'}
                 </span>
               </div>
@@ -204,9 +204,9 @@ export const DataManagement: React.FC = () => {
           </div>
 
           {/* Validation Scorecard */}
-          <div className="glass-panel p-6 rounded-2xl space-y-4">
+          <div className="card p-6 rounded-xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-sm font-bold text-white tracking-tight">Data Quality & Schema Diagnostics</h3>
+              <h3 className="text-sm font-semibold text-white tracking-tight">Data Quality & Schema Diagnostics</h3>
               {quality && (
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
@@ -263,7 +263,7 @@ export const DataManagement: React.FC = () => {
                             ? 'bg-rose-500/10 border-rose-500/20 text-rose-300'
                             : issue.severity === 'WARNING'
                             ? 'bg-amber-500/10 border-amber-500/20 text-amber-300'
-                            : 'bg-navy-800/60 border-white/5 text-slate-300'
+                            : 'bg-ink-800/60 border-white/5 text-slate-300'
                         }`}
                       >
                         {issue.severity === 'ERROR' ? (

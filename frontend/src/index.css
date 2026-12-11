@@ -1,3 +1,7 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/jetbrains-mono';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,40 +12,81 @@
 
 body {
   margin: 0;
-  background-color: #07101E;
-  color: #E2E8F0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+  background-color: #131417;
+  color: #E4E1DA;
+  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Glassmorphism custom utilities */
-.glass-panel {
-  background: rgba(15, 39, 68, 0.65);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+/* Figures line up in tables and KPI tiles */
+table,
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
-.glass-panel:hover {
-  border-color: rgba(0, 229, 255, 0.35);
+/* Section headings use the serif display face */
+h1,
+h2 {
+  font-family: 'Fraunces Variable', Fraunces, Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
 }
 
-.glow-cyan {
-  box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
+@layer components {
+  /* Primary surface: solid graphite card with a hairline border */
+  .card {
+    background: #1A1C20;
+    border: 1px solid rgba(244, 241, 234, 0.07);
+    box-shadow: 0 1px 0 rgba(244, 241, 234, 0.02) inset, 0 8px 24px -16px rgba(0, 0, 0, 0.6);
+    transition: border-color 160ms ease;
+  }
+
+  .card:hover {
+    border-color: rgba(200, 169, 106, 0.22);
+  }
+
+  /* Small uppercase label used above figures */
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-label text-slate-400;
+  }
 }
 
-/* Custom scrollbars */
+/* Form controls: consistent focus ring in the accent colour */
+select,
+input,
+button {
+  outline-color: #C8A96A;
+}
+
+/* Button labels never wrap onto several lines */
+button {
+  white-space: nowrap;
+}
+
+input[type='range'] {
+  accent-color: #C8A96A;
+}
+
+::selection {
+  background: rgba(200, 169, 106, 0.35);
+  color: #F4F1EA;
+}
+
+/* Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0A192F;
+  background: #131417;
 }
 ::-webkit-scrollbar-thumb {
-  background: #17375E;
-  border-radius: 3px;
+  background: #2D3137;
+  border-radius: 4px;
+  border: 2px solid #131417;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00E5FF;
+  background: #3A3F46;
 }

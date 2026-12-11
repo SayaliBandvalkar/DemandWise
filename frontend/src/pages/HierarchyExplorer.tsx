@@ -67,9 +67,9 @@ export const HierarchyExplorer: React.FC = () => {
       {error && <ErrorBanner message={error} onRetry={load} />}
 
       {/* Top Banner */}
-      <div className="glass-panel p-6 rounded-2xl">
-        <h2 className="text-lg font-bold text-white flex items-center space-x-2">
-          <Layers className="w-5 h-5 text-cyan" />
+      <div className="card p-6 rounded-xl">
+        <h2 className="text-xl font-medium text-white flex items-center space-x-2">
+          <Layers className="w-5 h-5 text-gold" />
           <span>Mathematical Hierarchy & Summing Matrix S</span>
         </h2>
         <p className="text-xs text-slate-400 mt-1">
@@ -79,23 +79,23 @@ export const HierarchyExplorer: React.FC = () => {
         </p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div className="p-4 bg-navy-800/80 rounded-xl border border-white/5">
-            <span className="text-[11px] text-slate-400 uppercase font-semibold">Total Series (m)</span>
-            <div className="text-2xl font-bold text-white mt-1">{hierarchy?.m_total_series ?? '-'}</div>
+          <div className="p-4 bg-ink-800/80 rounded-xl border border-white/5">
+            <span className="eyebrow">Total Series (m)</span>
+            <div className="font-serif text-[26px] leading-tight text-white mt-1">{hierarchy?.m_total_series ?? '-'}</div>
           </div>
-          <div className="p-4 bg-navy-800/80 rounded-xl border border-white/5">
-            <span className="text-[11px] text-slate-400 uppercase font-semibold">Bottom Series (k)</span>
-            <div className="text-2xl font-bold text-cyan mt-1">{hierarchy?.k_bottom_series ?? '-'}</div>
+          <div className="p-4 bg-ink-800/80 rounded-xl border border-white/5">
+            <span className="eyebrow">Bottom Series (k)</span>
+            <div className="font-serif text-[26px] leading-tight text-gold mt-1">{hierarchy?.k_bottom_series ?? '-'}</div>
           </div>
-          <div className="p-4 bg-navy-800/80 rounded-xl border border-white/5">
-            <span className="text-[11px] text-slate-400 uppercase font-semibold">Matrix S Dimensions</span>
-            <div className="text-lg font-bold text-white mt-1">
+          <div className="p-4 bg-ink-800/80 rounded-xl border border-white/5">
+            <span className="eyebrow">Matrix S Dimensions</span>
+            <div className="font-serif text-xl leading-tight text-white mt-1">
               {matrixData ? `${matrixData.shape[0]} × ${matrixData.shape[1]}` : '-'}
             </div>
           </div>
-          <div className="p-4 bg-navy-800/80 rounded-xl border border-white/5">
-            <span className="text-[11px] text-slate-400 uppercase font-semibold">Hierarchy Depth</span>
-            <div className="text-2xl font-bold text-emerald-400 mt-1">
+          <div className="p-4 bg-ink-800/80 rounded-xl border border-white/5">
+            <span className="eyebrow">Hierarchy Depth</span>
+            <div className="font-serif text-[26px] leading-tight text-emerald-400 mt-1">
               {hierarchy ? `${hierarchy.levels.length} Tiers` : '-'}
             </div>
             {hierarchy && <div className="text-[10px] text-slate-400 mt-1 truncate">{hierarchy.levels.join(' › ')}</div>}
@@ -106,24 +106,24 @@ export const HierarchyExplorer: React.FC = () => {
       {/* Hierarchy Tree Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {[
-          { title: 'Regional Aggregates', items: hierarchy?.regions ?? [], color: 'text-cyan' },
+          { title: 'Regional Aggregates', items: hierarchy?.regions ?? [], color: 'text-gold' },
           { title: 'Store Aggregates', items: hierarchy?.stores ?? [], color: 'text-violet-400' },
           { title: 'Product Categories', items: hierarchy?.categories ?? [], color: 'text-emerald-400' },
         ].map((group) => (
-          <div key={group.title} className="glass-panel p-6 rounded-2xl space-y-3">
-            <h3 className="text-sm font-bold text-white flex items-center justify-between border-b border-white/10 pb-2">
+          <div key={group.title} className="card p-6 rounded-xl space-y-3">
+            <h3 className="text-sm font-semibold text-white flex items-center justify-between border-b border-white/10 pb-2">
               <span className="flex items-center space-x-2">
                 <Network className={`w-4 h-4 ${group.color}`} />
                 <span>{group.title}</span>
               </span>
-              <span className="text-xs text-slate-400 font-mono">{group.items.length}</span>
+              <span className="text-xs text-slate-400 tabular-nums">{group.items.length}</span>
             </h3>
             <div className="space-y-1 text-xs max-h-64 overflow-y-auto">
               {group.items.length === 0 ? (
                 <div className="text-slate-500">None</div>
               ) : (
                 group.items.map((item) => (
-                  <div key={item} className="p-2 rounded bg-navy-800/60 text-slate-200 font-mono">
+                  <div key={item} className="px-3 py-2 rounded-md bg-white/[0.025] text-slate-200">
                     {item}
                   </div>
                 ))
@@ -134,11 +134,11 @@ export const HierarchyExplorer: React.FC = () => {
       </div>
 
       {/* Summing Matrix Visualizer */}
-      <div className="glass-panel p-6 rounded-2xl space-y-4">
+      <div className="card p-6 rounded-xl space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-              <Table className="w-4 h-4 text-cyan" />
+            <h3 className="text-sm font-semibold text-white flex items-center space-x-2">
+              <Table className="w-4 h-4 text-gold" />
               <span>Summing Matrix S Aggregation Mappings</span>
             </h3>
             <p className="text-xs text-slate-400 mt-1">
@@ -148,7 +148,7 @@ export const HierarchyExplorer: React.FC = () => {
           <select
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
-            className="bg-navy-800 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan"
+            className="bg-ink-800 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-gold"
           >
             <option value="all">All levels</option>
             {levels.map((l) => (
@@ -160,12 +160,12 @@ export const HierarchyExplorer: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto max-h-96 border border-white/10 rounded-xl">
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-navy-800 text-slate-300 sticky top-0 border-b border-white/10">
+          <table className="w-full text-left text-[13px]">
+            <thead className="bg-ink-800 text-slate-400 text-[11px] uppercase tracking-label sticky top-0 border-b border-white/10">
               <tr>
-                <th className="p-3">Series Name (Row)</th>
-                <th className="p-3">Level</th>
-                <th className="p-3">Contributing Bottom Nodes</th>
+                <th className="p-3 font-medium">Series Name (Row)</th>
+                <th className="p-3 font-medium">Level</th>
+                <th className="p-3 font-medium">Contributing Bottom Nodes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -173,9 +173,9 @@ export const HierarchyExplorer: React.FC = () => {
                 const nodes = contributors.get(idx) ?? [];
                 const isIdentity = level === 'bottom' && nodes.length === 1 && nodes[0] === name;
                 return (
-                  <tr key={name} className="hover:bg-navy-700/40">
+                  <tr key={name} className="hover:bg-ink-700/40">
                     <td className="p-3 font-semibold text-white">{name}</td>
-                    <td className="p-3 text-cyan">{level}</td>
+                    <td className="p-3 text-gold">{level}</td>
                     <td className="p-3 text-slate-400">
                       {isIdentity ? (
                         'Self (identity row)'

@@ -6,6 +6,11 @@ import { Activity, Flame, Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 
 const errorMessage = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
+const policyLabel = (p: string) =>
+  ({ baseline: 'Static Baseline', forecast_driven: 'Forecast-Driven', uncertainty_aware: 'Uncertainty-Aware' } as Record<string, string>)[
+    p.toLowerCase().replace(/[\s-]+/g, '_')
+  ] ?? p;
+
 const formatCost = (v: number | undefined) =>
   v === undefined || v === null ? '—' : `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -70,10 +75,10 @@ export const ExperimentsMonitoring: React.FC = () => {
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
       {/* Header Banner */}
-      <div className="glass-panel p-6 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="card p-6 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center space-x-2">
-            <Activity className="w-5 h-5 text-cyan" />
+          <h2 className="text-xl font-medium text-white flex items-center space-x-2">
+            <Activity className="w-5 h-5 text-gold" />
             <span>Experiments, Concept Drift & Model Monitoring</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
@@ -81,11 +86,11 @@ export const ExperimentsMonitoring: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 shrink-0">
           <select
             value={seriesName}
             onChange={(e) => setSeriesName(e.target.value)}
-            className="bg-navy-800 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan"
+            className="bg-ink-800 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold"
           >
             <option value="Total">Total (Top Level)</option>
             {regions.length > 0 && (
@@ -107,7 +112,7 @@ export const ExperimentsMonitoring: React.FC = () => {
           <button
             onClick={() => fetchDrift(seriesName)}
             disabled={driftLoading}
-            className="px-3 py-2 rounded-xl bg-navy-800 border border-white/10 text-cyan text-xs font-bold flex items-center space-x-1.5 hover:bg-navy-700 transition disabled:opacity-60"
+            className="px-3 py-2 rounded-xl bg-ink-800 border border-white/10 text-gold text-xs font-bold flex items-center space-x-1.5 hover:bg-ink-700 transition disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${driftLoading ? 'animate-spin' : ''}`} />
             <span>Check</span>
@@ -126,8 +131,8 @@ export const ExperimentsMonitoring: React.FC = () => {
       {!driftData && driftLoading && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[0, 1].map((i) => (
-            <div key={i} className="glass-panel p-6 rounded-2xl h-56 flex items-center justify-center text-slate-400 text-xs space-x-2">
-              <Loader2 className="w-4 h-4 animate-spin text-cyan" />
+            <div key={i} className="card p-6 rounded-xl h-56 flex items-center justify-center text-slate-400 text-xs space-x-2">
+              <Loader2 className="w-4 h-4 animate-spin text-gold" />
               <span>Running drift diagnostics…</span>
             </div>
           ))}
@@ -137,9 +142,9 @@ export const ExperimentsMonitoring: React.FC = () => {
       {driftData && (
         <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 transition-opacity ${driftLoading ? 'opacity-60' : ''}`}>
           {/* PSI Card */}
-          <div className="glass-panel p-6 rounded-2xl space-y-4">
+          <div className="card p-6 rounded-xl space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase tracking-widest text-slate-400">
+              <span className="eyebrow">
                 Population Stability Index (PSI)
               </span>
               <span
@@ -156,13 +161,13 @@ export const ExperimentsMonitoring: React.FC = () => {
             </div>
 
             <div className="flex items-baseline space-x-3">
-              <span className="text-4xl font-extrabold text-white font-mono">{driftData.psi_value.toFixed(4)}</span>
+              <span className="font-serif text-[40px] leading-none text-white tabular-nums">{driftData.psi_value.toFixed(4)}</span>
               <span className="text-xs text-slate-400">
                 {driftData.series_name} · Baseline vs last {driftData.tracking_signal_window_days || 28} days
               </span>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed bg-navy-800/80 p-3 rounded-xl border border-white/5">
+            <p className="text-xs text-slate-300 leading-relaxed bg-ink-800/80 p-3 rounded-xl border border-white/5">
               {driftData.summary}
             </p>
 
@@ -175,9 +180,9 @@ export const ExperimentsMonitoring: React.FC = () => {
           </div>
 
           {/* Tracking Signal Card */}
-          <div className="glass-panel p-6 rounded-2xl space-y-4">
+          <div className="card p-6 rounded-xl space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase tracking-widest text-slate-400">
+              <span className="eyebrow">
                 Max Tracking Signal (TS)
               </span>
               <span
@@ -192,13 +197,13 @@ export const ExperimentsMonitoring: React.FC = () => {
             </div>
 
             <div className="flex items-baseline space-x-3">
-              <span className="text-4xl font-extrabold text-white font-mono">{driftData.max_tracking_signal.toFixed(2)}</span>
+              <span className="font-serif text-[40px] leading-none text-white tabular-nums">{driftData.max_tracking_signal.toFixed(2)}</span>
               <span className="text-xs text-slate-400">
                 {driftData.tracking_signal_model ? `${driftData.tracking_signal_model} · ` : ''}Threshold: ±4.0 MADs
               </span>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed bg-navy-800/80 p-3 rounded-xl border border-white/5">
+            <p className="text-xs text-slate-300 leading-relaxed bg-ink-800/80 p-3 rounded-xl border border-white/5">
               {!driftData.tracking_signal_alert
                 ? 'Cumulative forecast errors remain balanced around zero. No persistent over- or under-forecasting bias detected.'
                 : 'Cumulative forecast error has exceeded 4 mean absolute deviations, indicating systematic model bias.'}
@@ -206,16 +211,16 @@ export const ExperimentsMonitoring: React.FC = () => {
 
             <div className="pt-2 border-t border-white/10 flex justify-between text-[11px] text-slate-400">
               <span>Formula: TS = Σ(y_t - ŷ_t) / MAD_t</span>
-              <span className="text-cyan font-mono">Control Limits: [-4.0, +4.0]</span>
+              <span className="text-gold font-mono">Control Limits: [-4.0, +4.0]</span>
             </div>
           </div>
         </div>
       )}
 
       {/* Ablation Stress-Testing Section */}
-      <div className="glass-panel p-6 rounded-2xl space-y-4">
+      <div className="card p-6 rounded-xl space-y-4">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
-          <h3 className="text-sm font-bold text-white flex items-center space-x-2">
+          <h3 className="text-sm font-semibold text-white flex items-center space-x-2">
             <Flame className="w-4 h-4 text-amber-400" />
             <span>Ablation Stress-Testing (Intermittent & Shock Regimes)</span>
           </h3>
@@ -226,7 +231,7 @@ export const ExperimentsMonitoring: React.FC = () => {
 
         {benchLoading && (
           <div className="py-10 flex items-center justify-center text-slate-400 text-xs space-x-2">
-            <Loader2 className="w-4 h-4 animate-spin text-cyan" />
+            <Loader2 className="w-4 h-4 animate-spin text-gold" />
             <span>Loading benchmark results…</span>
           </div>
         )}
@@ -252,20 +257,20 @@ export const ExperimentsMonitoring: React.FC = () => {
 
         {!benchLoading && !benchError && ablationData && ablationData.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-navy-800 text-slate-300 border-b border-white/10">
+            <table className="w-full text-left text-[13px]">
+              <thead className="text-slate-400 text-[11px] uppercase tracking-label border-b border-white/10">
                 <tr>
-                  <th className="p-3">Replenishment Policy</th>
-                  <th className="p-3">Total Demand</th>
-                  <th className="p-3">Fulfilled Units</th>
-                  <th className="p-3">Lost Sales</th>
-                  <th className="p-3">Fill Rate (%)</th>
-                  <th className="p-3">Stockout Days</th>
-                  <th className="p-3">Orders Placed</th>
-                  <th className="p-3">Holding Cost</th>
-                  <th className="p-3">Stockout Cost</th>
-                  <th className="p-3">Ordering Cost</th>
-                  <th className="p-3">Total Cost</th>
+                  <th className="p-3 font-medium">Replenishment Policy</th>
+                  <th className="p-3 font-medium">Total Demand</th>
+                  <th className="p-3 font-medium">Fulfilled Units</th>
+                  <th className="p-3 font-medium">Lost Sales</th>
+                  <th className="p-3 font-medium">Fill Rate (%)</th>
+                  <th className="p-3 font-medium">Stockout Days</th>
+                  <th className="p-3 font-medium">Orders Placed</th>
+                  <th className="p-3 font-medium">Holding Cost</th>
+                  <th className="p-3 font-medium">Stockout Cost</th>
+                  <th className="p-3 font-medium">Ordering Cost</th>
+                  <th className="p-3 font-medium">Total Cost</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -274,13 +279,13 @@ export const ExperimentsMonitoring: React.FC = () => {
                   return (
                     <tr
                       key={row.Policy}
-                      className={`hover:bg-navy-700/40 ${isUncertainty ? 'bg-cyan/10 font-semibold border-l-2 border-cyan' : ''}`}
+                      className={`hover:bg-ink-700/40 ${isUncertainty ? 'bg-gold/10 font-semibold border-l-2 border-gold' : ''}`}
                     >
                       <td className="p-3 text-white flex items-center space-x-2">
-                        <span className={`w-2 h-2 rounded-full ${isUncertainty ? 'bg-cyan' : 'bg-slate-500'}`}></span>
-                        <span>{row.Policy}</span>
+                        <span className={`w-2 h-2 rounded-full ${isUncertainty ? 'bg-gold' : 'bg-slate-500'}`}></span>
+                        <span>{policyLabel(row.Policy)}</span>
                         {isUncertainty && (
-                          <span className="ml-1 px-1.5 py-0.5 rounded bg-cyan/20 text-cyan text-[10px] uppercase tracking-wider">
+                          <span className="ml-1 px-1.5 py-0.5 rounded bg-gold/20 text-gold text-[10px] uppercase tracking-wider">
                             Proposed
                           </span>
                         )}
@@ -290,7 +295,7 @@ export const ExperimentsMonitoring: React.FC = () => {
                       <td className={`p-3 ${row['Lost Sales'] > 0 ? 'text-rose-400 font-bold' : 'text-emerald-400'}`}>
                         {row['Lost Sales']}
                       </td>
-                      <td className="p-3 font-bold text-cyan">{row['Fill Rate (%)']}%</td>
+                      <td className="p-3 font-bold text-gold">{row['Fill Rate (%)']}%</td>
                       <td className="p-3 text-slate-300">{row['Stockout Days']}</td>
                       <td className="p-3 text-slate-300">{row['Orders Placed']}</td>
                       <td className="p-3 text-slate-300">{formatCost(row['Holding Cost ($)'])}</td>

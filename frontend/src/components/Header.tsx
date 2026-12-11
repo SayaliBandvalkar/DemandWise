@@ -38,38 +38,36 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle }) => {
 
   const badge =
     quality === 'valid'
-      ? { cls: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', icon: <ShieldCheck className="w-3.5 h-3.5" />, text: 'Data Validated' }
+      ? { cls: 'border-emerald-500/25 text-emerald-300', icon: <ShieldCheck className="w-3.5 h-3.5" />, text: 'Data validated' }
       : quality === 'invalid'
       ? {
-          cls: 'bg-rose-500/10 border-rose-500/30 text-rose-400',
+          cls: 'border-rose-500/30 text-rose-300',
           icon: <AlertTriangle className="w-3.5 h-3.5" />,
           text: `Validation Failed${issueCount ? ` (${issueCount})` : ''}`,
         }
       : quality === 'unavailable'
-      ? { cls: 'bg-amber-500/10 border-amber-500/30 text-amber-400', icon: <AlertTriangle className="w-3.5 h-3.5" />, text: 'Validation Unavailable' }
-      : { cls: 'bg-navy-800 border-white/10 text-slate-400', icon: <ShieldCheck className="w-3.5 h-3.5" />, text: 'Validating…' };
+      ? { cls: 'border-amber-500/30 text-amber-300', icon: <AlertTriangle className="w-3.5 h-3.5" />, text: 'Validation unavailable' }
+      : { cls: 'border-white/10 text-slate-400', icon: <ShieldCheck className="w-3.5 h-3.5" />, text: 'Validating…' };
 
   return (
-    <header className="bg-navy-900/80 backdrop-blur-md border-b border-white/10 px-8 py-4 flex items-center justify-between sticky top-0 z-30">
-      <div>
-        <h1 className="text-xl font-bold text-white tracking-tight flex items-center space-x-3">
-          <span>{title}</span>
-        </h1>
-        {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+    <header className="bg-ink-900/85 backdrop-blur-md border-b border-white/[0.06] px-10 h-[76px] flex items-center justify-between sticky top-0 z-30">
+      <div className="min-w-0">
+        <h1 className="text-[22px] font-medium text-white leading-tight truncate">{title}</h1>
+        {subtitle && <p className="text-xs text-slate-400 mt-0.5 truncate">{subtitle}</p>}
       </div>
 
-      <div className="flex items-center space-x-3 text-xs">
+      <div className="flex items-center gap-2.5 text-xs shrink-0 pl-6">
         {/* Active dataset indicator */}
         <div
-          className="px-3 py-1.5 rounded-lg bg-navy-800 border border-white/10 flex items-center space-x-2 text-slate-300 max-w-[260px]"
+          className="px-3 py-1.5 rounded-full border border-white/10 flex items-center gap-2 text-slate-300 max-w-[260px]"
           title="Active dataset"
         >
-          <Database className="w-3.5 h-3.5 text-cyan shrink-0" />
+          <Database className="w-3.5 h-3.5 text-gold shrink-0" strokeWidth={1.75} />
           <span className="font-mono text-[11px] text-slate-200 truncate">{datasetName ?? 'No dataset loaded'}</span>
         </div>
 
         {/* Data validation badge (live result of /datasets/quality) */}
-        <div className={`px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 font-medium ${badge.cls}`}>
+        <div className={`px-3 py-1.5 rounded-full border flex items-center gap-1.5 ${badge.cls}`}>
           {badge.icon}
           <span>{badge.text}</span>
         </div>

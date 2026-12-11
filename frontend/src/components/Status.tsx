@@ -14,7 +14,7 @@ export const LoadingBlock: React.FC<{ message?: string; className?: string }> = 
   className = 'py-16',
 }) => (
   <div className={`flex items-center justify-center text-slate-400 text-xs space-x-2 ${className}`}>
-    <Loader2 className="w-4 h-4 animate-spin text-cyan" />
+    <Loader2 className="w-4 h-4 animate-spin text-gold" />
     <span>{message}</span>
   </div>
 );
