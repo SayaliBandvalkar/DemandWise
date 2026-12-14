@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import { formatINR } from '../format';
+import { useToast } from '../components/Toast';
 import { HierarchySummary, InventorySimResponse } from '../types';
 import { CheckCircle2, Loader2, Play, ShieldAlert, ShieldCheck, TrendingUp, Settings2 } from 'lucide-react';
 import {
@@ -55,6 +56,7 @@ export const InventorySimulator: React.FC = () => {
   const [data, setData] = useState<InventorySimResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
   const [approving, setApproving] = useState<string | null>(null);
   const [approved, setApproved] = useState<{ policy: string; actor: string; timestamp: string } | null>(null);
   const [approveError, setApproveError] = useState<string | null>(null);
@@ -72,8 +74,11 @@ export const InventorySimulator: React.FC = () => {
         fill_rate_pct: p.fill_rate_pct,
       });
       setApproved({ policy: p.policy, actor: res.actor, timestamp: res.timestamp });
+      toast(`${p.policy} policy approved for ${skuId} at ${storeId}.`);
     } catch (e) {
-      setApproveError(e instanceof Error && e.message ? e.message : 'Could not record the approval');
+      const msg = e instanceof Error && e.message ? e.message : 'Could not record the approval';
+      setApproveError(msg);
+      toast(msg, 'error');
     } finally {
       setApproving(null);
     }

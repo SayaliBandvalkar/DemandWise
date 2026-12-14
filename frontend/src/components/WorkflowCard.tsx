@@ -82,7 +82,7 @@ export const WorkflowCard: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ 
 
       {/* Progress bar */}
       <div className="mt-4 h-1.5 rounded-full bg-surface-2 overflow-hidden">
-        <div className="h-full bg-accent rounded-full transition-all" style={{ width: `${(done / steps.length) * 100}%` }} />
+        <div className="h-full bg-accent rounded-full grow-x transition-all duration-700" style={{ width: `${(done / steps.length) * 100}%` }} />
       </div>
 
       <ol className="mt-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -90,43 +90,46 @@ export const WorkflowCard: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ 
           const isNext = i === nextIdx;
           const page = STEP_PAGE[step.key];
           return (
-            <li
-              key={step.key}
-              className={`rounded-xl border p-4 flex gap-3 ${
-                isNext ? 'border-accent/50 bg-accent/5' : 'border-line'
-              }`}
-            >
-              <span
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
-                  step.done ? 'bg-emerald-500/15 text-emerald-400' : isNext ? 'btn-gloss' : 'bg-surface-2 text-muted'
+            <li key={step.key}>
+              <button
+                type="button"
+                onClick={() => onNavigate(page)}
+                className={`group w-full h-full text-left whitespace-normal rounded-xl border p-4 flex gap-3 lift ${
+                  isNext ? 'border-accent/50 bg-accent/5' : 'border-line bg-surface'
                 }`}
               >
-                {step.done ? <Check className="w-4 h-4" /> : i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-fg">{step.title}</div>
-                <div className="text-xs text-muted mt-0.5">
-                  {step.done && step.last_by ? (
-                    <>
-                      Done by {who(step.last_by)} · {ago(step.last_at)}
-                    </>
-                  ) : step.done ? (
-                    'Done'
-                  ) : (
-                    HINT[step.key]
-                  )}
+                <span
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
+                    step.done ? 'bg-emerald-500/15 text-emerald-400' : isNext ? 'btn-gloss' : 'bg-surface-2 text-muted'
+                  }`}
+                >
+                  {step.done ? <Check className="w-4 h-4" /> : i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold text-fg">{step.title}</div>
+                  <div className="text-xs text-muted mt-0.5">
+                    {step.done && step.last_by ? (
+                      <>
+                        Done by {who(step.last_by)} · {ago(step.last_at)}
+                      </>
+                    ) : step.done ? (
+                      'Done'
+                    ) : (
+                      HINT[step.key]
+                    )}
+                  </div>
+                  <div className="mt-2 flex justify-end">
+                    <span
+                      className={`text-xs font-medium flex items-center gap-1 ${
+                        isNext ? 'text-accent' : 'text-fg-soft group-hover:text-accent'
+                      }`}
+                    >
+                      {step.done ? 'Open' : 'Start'}{' '}
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-2 flex justify-end">
-                  <button
-                    onClick={() => onNavigate(page)}
-                    className={`text-xs font-medium flex items-center gap-1 ${
-                      isNext ? 'text-accent' : 'text-fg-soft hover:text-accent'
-                    }`}
-                  >
-                    {step.done ? 'Open' : 'Start'} <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+              </button>
             </li>
           );
         })}

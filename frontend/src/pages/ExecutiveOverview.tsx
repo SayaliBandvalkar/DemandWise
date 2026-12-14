@@ -6,10 +6,11 @@ import { ErrorBanner, LoadingBlock, errorMessage, DATASET_CHANGED_EVENT } from '
 import { BenchmarkStaleNotice } from '../components/BenchmarkStaleNotice';
 import { WorkflowCard } from '../components/WorkflowCard';
 import type { NavTab } from '../components/Sidebar';
-import { Activity, IndianRupee, Package, AlertTriangle } from 'lucide-react';
+import { Activity, IndianRupee, Package, AlertTriangle, TrendingUp } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { chart, tooltipStyle } from '../theme';
 import { formatINR } from '../format';
+import { useAuth } from '../auth/AuthContext';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -24,14 +25,29 @@ const monthLabel = (p: MonthlyTrendPoint) => {
   return `${MONTH_NAMES[m - 1]} ${String(y).slice(2)}${partial ? '*' : ''}`;
 };
 
-const fmtInt = (n: number) => Math.round(n).toLocaleString();
+const fmtInt = (n: number) => Math.round(n).toLocaleString('en-IN');
+/** '2023-01-01' → 'Jan 2023'. */
+const monthYear = (iso: string) => {
+  const [y, m] = iso.split('-').map(Number);
+  return m ? `${MONTH_NAMES[m - 1]} ${y}` : iso;
+};
 const fmtMoney = (n: number) => formatINR(Math.round(n));
+/** Short rupee figure for chart axes: ₹4.5L, ₹1.2Cr. */
+const fmtMoneyShort = (n: number) =>
+  n >= 1e7 ? `₹${(n / 1e7).toFixed(1)}Cr` : n >= 1e5 ? `₹${(n / 1e5).toFixed(1)}L` : n >= 1e3 ? `₹${(n / 1e3).toFixed(0)}k` : `₹${n}`;
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
 
 export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
   const [summary, setSummary] = useState<DatasetSummary | null>(null);
   const [trend, setTrend] = useState<MonthlyTrendPoint[] | null>(null);
   const [hierarchy, setHierarchy] = useState<HierarchySummary | null>(null);
   const [benchmarks, setBenchmarks] = useState<BenchmarkResults | null>(null);
+  const [metric, setMetric] = useState<'units' | 'revenue'>('units');
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -90,6 +106,24 @@ export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
       {errors.length > 0 && <ErrorBanner message={`Some data could not be loaded — ${errors.join(' · ')}`} onRetry={load} />}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl sm:text-[28px] text-fg">
+            {greeting()}, {user?.name?.split(' ')[0] ?? 'there'}
+          </h2>
+          <p className="text-sm text-muted mt-1">
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            {summary && <> · {summary.num_stores} stores · {summary.num_skus} products · {fmtInt(summary.total_records)} sales records</>}
+          </p>
+        </div>
+        <button
+          onClick={() => onNavigate('forecast')}
+          className="px-4 py-2 rounded-xl btn-gloss text-sm font-medium flex items-center gap-2"
+        >
+          <TrendingUp className="w-4 h-4" /> New forecast
+        </button>
+      </div>
+
       <WorkflowCard onNavigate={onNavigate} />
       <BenchmarkStaleNotice benchmarks={benchmarks} hierarchy={hierarchy} />
 
@@ -98,17 +132,21 @@ export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> 
         <KpiCard
           label="Units sold"
           value={summary ? fmtInt(summary.total_units) : '—'}
-          delta={
-            summary
-              ? `${summary.date_min} → ${summary.date_max}`
-              : undefined
-          }
+          numeric={summary?.total_units}
+          format={fmtInt}
+          onClick={() => onNavigate('data')}
+          actionLabel="See data"
+          delta={summary ? `${monthYear(summary.date_min)} – ${monthYear(summary.date_max)}` : undefined}
           deltaType="neutral"
           icon={<Package className="w-4 h-4" />}
         />
         <KpiCard
           label="Revenue"
           value={summary ? fmtMoney(summary.total_revenue) : '—'}
+          numeric={summary?.total_revenue}
+          format={fmtMoney}
+          onClick={() => setMetric('revenue')}
+          actionLabel="Show on chart"
           delta={summary ? `${summary.gross_margin_pct.toFixed(1)}% gross margin` : undefined}
           deltaType={summary && summary.gross_margin_pct >= 0 ? 'positive' : 'negative'}
           icon={<IndianRupee className="w-4 h-4" />}
@@ -116,6 +154,10 @@ export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> 
         <KpiCard
           label="Forecast mismatch"
           value={unreconciled ? `${unreconciled.Max_Coherence_Error.toFixed(2)} units` : '—'}
+          numeric={unreconciled?.Max_Coherence_Error}
+          format={(n) => `${n.toFixed(2)} units`}
+          onClick={() => onNavigate('reconciliation')}
+          actionLabel="Fix it"
           delta={
             unreconciled && bestCoherent
               ? `Fixed to 0 by reconciliation`
@@ -127,6 +169,10 @@ export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> 
         <KpiCard
           label="Fill rate"
           value={invAware ? `${invAware['Fill Rate (%)'].toFixed(1)}%` : '—'}
+          numeric={invAware?.['Fill Rate (%)']}
+          format={(n) => `${n.toFixed(1)}%`}
+          onClick={() => onNavigate('inventory')}
+          actionLabel="Plan stock"
           delta={
             invAware && invBase
               ? `Baseline ${invBase['Fill Rate (%)'].toFixed(1)}%`
@@ -141,11 +187,26 @@ export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> 
       <div className="card p-6 rounded-xl">
         <div className="flex flex-wrap items-start sm:items-center justify-between gap-x-4 gap-y-2 mb-6">
           <div>
-            <h2 className="text-lg font-medium text-fg tracking-tight">Monthly demand</h2>
+            <h2 className="text-lg font-medium text-fg tracking-tight">Monthly {metric === 'units' ? 'demand' : 'revenue'}</h2>
             <p className="text-xs text-muted mt-1">
-              Units sold across all stores
+              {metric === 'units' ? 'Units sold' : 'Sales in rupees'} across all stores
               {hasPartial && ' · * month not yet complete'}
             </p>
+          </div>
+          <div role="tablist" aria-label="Chart measure" className="inline-flex p-1 rounded-xl bg-surface-2 border border-line">
+            {(['units', 'revenue'] as const).map((m) => (
+              <button
+                key={m}
+                role="tab"
+                aria-selected={metric === m}
+                onClick={() => setMetric(m)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  metric === m ? 'btn-gloss' : 'text-fg-soft hover:text-fg'
+                }`}
+              >
+                {m === 'units' ? 'Units' : 'Revenue'}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -160,16 +221,29 @@ export const ExecutiveOverview: React.FC<{ onNavigate: (tab: NavTab) => void }> 
                 <YAxis
                   stroke={chart.axis}
                   fontSize={11}
-                  tickFormatter={(val) => (val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`)}
+                  tickFormatter={(val) =>
+                    metric === 'revenue' ? fmtMoneyShort(val) : val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`
+                  }
                 />
                 <Tooltip
                   contentStyle={tooltipStyle}
+                  cursor={{ stroke: chart.axis, strokeDasharray: '4 4' }}
                   formatter={(value, _name, item) => [
                     `${fmtInt(Number(value))} units · ${fmtMoney(Number(item?.payload?.revenue ?? 0))} revenue`,
                     `${item?.payload?.days ?? '?'} days of data`,
                   ]}
                 />
-                <Area type="monotone" dataKey="units" stroke={chart.primary} strokeWidth={2.5} fillOpacity={0.14} fill={chart.primary} />
+                <Area
+                  key={metric}
+                  type="monotone"
+                  dataKey={metric}
+                  stroke={metric === 'units' ? chart.primary : chart.secondary}
+                  strokeWidth={2.5}
+                  fillOpacity={0.14}
+                  fill={metric === 'units' ? chart.primary : chart.secondary}
+                  activeDot={{ r: 6, strokeWidth: 3, stroke: '#FBF8F2' }}
+                  animationDuration={700}
+                />
               </AreaChart>
             </ResponsiveContainer>
           )}

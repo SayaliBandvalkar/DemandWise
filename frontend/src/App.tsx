@@ -14,6 +14,7 @@ import { AuditTrail } from './pages/AuditTrail';
 import { Login } from './pages/Login';
 import { UserAdmin } from './pages/UserAdmin';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { ToastProvider } from './components/Toast';
 import { canSeePage } from './auth/access';
 
 const tabMetadata: Record<NavTab, { title: string; subtitle: string }> = {
@@ -60,9 +61,11 @@ const tabMetadata: Record<NavTab, { title: string; subtitle: string }> = {
 };
 
 export const App: React.FC = () => (
-  <AuthProvider>
-    <Shell />
-  </AuthProvider>
+  <ToastProvider>
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
+  </ToastProvider>
 );
 
 const Shell: React.FC = () => {
@@ -118,7 +121,9 @@ const Shell: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Header title={currentMeta.title} subtitle={currentMeta.subtitle} onMenuClick={() => setNavOpen(true)} />
         <main className="flex-1 min-w-0" key={user.username}>
-          {renderActivePage()}
+          <div key={activeTab} className="page-enter">
+            {renderActivePage()}
+          </div>
         </main>
       </div>
     </div>
