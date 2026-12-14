@@ -88,6 +88,32 @@ def test_me_reports_permissions(admin, member):
     assert me["permissions"] == []
 
 
+def test_anyone_can_create_an_account_and_sign_in(admin):
+    resp = _client().post("/api/v1/auth/register", json={"username": "Akk", "name": "Akk", "password": "akk-password"})
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["user"]["username"] == "akk"
+    assert body["user"]["role"] == "user"  # sign-up never grants admin
+
+    # The returned token works, and the account can sign in again later.
+    me = _client().get("/api/v1/auth/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+    assert me.status_code == 200
+    _client("akk", "akk-password")
+
+    # It shows up on the admin's Users page.
+    assert "akk" in {u["username"] for u in admin.get("/api/v1/users").json()}
+
+
+def test_sign_up_rejects_taken_names_and_short_passwords():
+    assert _client().post("/api/v1/auth/register", json={"username": "sayali", "password": "whatever-123"}).status_code == 400
+    assert _client().post("/api/v1/auth/register", json={"username": "newbie", "password": "short"}).status_code == 422
+    assert _client().post("/api/v1/auth/register", json={"username": "bad name!", "password": "long-enough"}).status_code == 400
+    # Extra fields such as a role are ignored: still an ordinary user.
+    resp = _client().post("/api/v1/auth/register", json={"username": "sneaky", "password": "long-enough", "role": "admin"})
+    assert resp.status_code == 201
+    assert resp.json()["user"]["role"] == "user"
+
+
 # ---------------------------------------------------------------- admin panel
 
 
@@ -124,6 +150,22 @@ def test_admin_can_edit_and_delete_a_user(admin):
     assert admin.delete("/api/v1/users/temp.user").status_code == 204
     assert new_session.get("/api/v1/datasets").status_code == 401
     assert admin.delete("/api/v1/users/temp.user").status_code == 404
+
+
+def test_admin_can_change_a_username(admin):
+    assert admin.post("/api/v1/users", json={"username": "old.name", "password": "rename-pass"}).status_code == 201
+    old_session = _client("old.name", "rename-pass")
+
+    resp = admin.patch("/api/v1/users/old.name", json={"username": "New.Name"})
+    assert resp.status_code == 200
+    assert resp.json()["username"] == "new.name"
+    assert old_session.get("/api/v1/datasets").status_code == 401  # renaming ends old sessions
+    assert _client().post("/api/v1/auth/login", json={"username": "old.name", "password": "rename-pass"}).status_code == 401
+    _client("new.name", "rename-pass")  # same password, new username
+
+    assert admin.patch("/api/v1/users/new.name", json={"username": "sayali"}).status_code == 400  # taken
+    assert admin.patch("/api/v1/users/new.name", json={"username": "bad name!"}).status_code == 400
+    assert admin.delete("/api/v1/users/new.name").status_code == 204
 
 
 def test_admin_cannot_lock_themselves_out(admin):

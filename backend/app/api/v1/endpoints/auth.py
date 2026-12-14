@@ -7,7 +7,15 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from backend.app.core.security import User, authenticate, create_token, current_user, get_current_user
+from backend.app.core.security import (
+    User,
+    UserError,
+    authenticate,
+    create_token,
+    current_user,
+    get_current_user,
+    user_store,
+)
 from backend.app.services.data_service import audit_logger
 
 router = APIRouter()
@@ -24,6 +32,12 @@ class UserResponse(BaseModel):
     role: str
     role_label: str
     permissions: List[str]
+
+
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=32)
+    name: str = Field(default="", max_length=80)
+    password: str = Field(min_length=8, max_length=200)
 
 
 class LoginResponse(BaseModel):
@@ -52,6 +66,29 @@ def login(req: LoginRequest):
     audit_logger.log_event(
         event_type="AUTH",
         action=f"{user.name} signed in",
+        details={"username": user.username, "role": user.role},
+    )
+    return LoginResponse(access_token=token, expires_at=expires_at, user=UserResponse(**user.to_dict()))
+
+
+@router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
+def register(req: RegisterRequest):
+    """Create your own account and sign in.
+
+    New accounts always get the ordinary User role, so signing up can never make
+    someone an administrator. They appear on the admin's Users page, where they
+    can be edited or deleted.
+    """
+    try:
+        user = user_store().create(username=req.username, name=req.name, password=req.password, role="user")
+    except UserError as err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
+
+    token, expires_at = create_token(user)
+    current_user.set(user)
+    audit_logger.log_event(
+        event_type="USER_ADMIN",
+        action=f"New account '{user.username}' created by sign-up",
         details={"username": user.username, "role": user.role},
     )
     return LoginResponse(access_token=token, expires_at=expires_at, user=UserResponse(**user.to_dict()))

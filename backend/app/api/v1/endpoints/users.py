@@ -33,6 +33,7 @@ class CreateAccount(BaseModel):
 
 
 class UpdateAccount(BaseModel):
+    username: Optional[str] = Field(default=None, min_length=3, max_length=32)
     name: Optional[str] = Field(default=None, max_length=80)
     role: Optional[Role] = None
     password: Optional[str] = Field(default=None, min_length=8, max_length=200)
@@ -69,20 +70,22 @@ def create_account(req: CreateAccount):
 
 @router.patch("/{username}", response_model=Account)
 def update_account(username: str, req: UpdateAccount, admin: User = Depends(require_admin)):
-    """Change a user's name, role or password. A new password or role signs them out."""
+    """Change a user's username, name, role or password. A new username, password or role signs them out."""
     if admin.username == username.lower() and req.role == "user":
         raise _bad_request(UserError("You cannot remove your own administrator role."))
     try:
-        updated = user_store().update(username, name=req.name, role=req.role, password=req.password)
+        updated = user_store().update(
+            username, new_username=req.username, name=req.name, role=req.role, password=req.password
+        )
     except KeyError:
         raise _not_found(username)
     except UserError as err:
         raise _bad_request(err)
-    changed = [field for field in ("name", "role", "password") if getattr(req, field) is not None]
+    changed = [field for field in ("username", "name", "role", "password") if getattr(req, field) is not None]
     audit_logger.log_event(
         event_type="USER_ADMIN",
         action=f"Updated user '{updated.username}' ({', '.join(changed) or 'no changes'})",
-        details={"username": updated.username, "changed": changed, "role": updated.role},
+        details={"username": updated.username, "previous_username": username.lower(), "changed": changed, "role": updated.role},
     )
     return user_store().public(updated.username)
 

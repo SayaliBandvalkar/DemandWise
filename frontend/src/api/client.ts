@@ -94,13 +94,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
+  register: (username: string, name: string, password: string) =>
+    fetchJson<{ access_token: string; expires_at: number; user: SessionUser }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ username, name, password }),
+    }),
   me: () => fetchJson<SessionUser>('/auth/me'),
 
   // Users (administrators only)
   listUsers: () => fetchJson<Account[]>('/users'),
   createUser: (body: { username: string; name: string; password: string; role: AccountRole }) =>
     fetchJson<Account>('/users', { method: 'POST', body: JSON.stringify(body) }),
-  updateUser: (username: string, body: { name?: string; role?: AccountRole; password?: string }) =>
+  updateUser: (username: string, body: { username?: string; name?: string; role?: AccountRole; password?: string }) =>
     fetchJson<Account>(`/users/${encodeURIComponent(username)}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteUser: (username: string) =>
     fetchJson<void>(`/users/${encodeURIComponent(username)}`, { method: 'DELETE' }),

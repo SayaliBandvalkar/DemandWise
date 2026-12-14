@@ -48,7 +48,7 @@ cd D:\demandwise
 # python -m pip install -r requirements.txt
 # python -m pip install -e . --no-deps
 
-# 2. Run the automated Pytest suite (75/75 passing)
+# 2. Run the automated Pytest suite (78/78 passing)
 python -m pytest -v
 
 # 3. Launch the FastAPI Backend Server
@@ -82,6 +82,8 @@ npm run dev
 #### Sign-in and users
 
 Every API call except `/health` and `/auth/*` needs a signed-in user. There are no shared demo accounts: each person signs in with their own username and password.
+
+- **Create account.** Anyone can create an account from the login page (**Create account**). New accounts always get the ordinary **User** role and appear straight away on the administrator's Users page.
 
 - **First administrator.** The first time the backend starts, it creates the administrator `demandwise`. It takes the password from `DEMANDWISE_ADMIN_PASSWORD`. If that is not set, it generates a random password and saves it in `artifacts/.demandwise_admin_password`. Sign in, then change the password from the Users page and delete that file.
 - **Users page (administrators only).** Add, edit and delete accounts, reset passwords, and choose each account's role: **Administrator** or **User**. Users can use every planning page. Only administrators see the Users page; the `/users` API answers 404 to everyone else.

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useToast } from '../components/Toast';
 import { api } from '../api/client';
 import { SIGNED_OUT_EVENT, SessionUser, clearSession, loadSession, saveSession } from './session';
 
@@ -7,6 +8,8 @@ interface AuthState {
   /** Why the user was signed out, shown on the sign-in page. */
   notice: string | null;
   signIn: (username: string, password: string) => Promise<void>;
+  /** Create your own account (ordinary User role) and sign in. */
+  signUp: (username: string, name: string, password: string) => Promise<void>;
   signOut: () => void;
   can: (permission: string) => boolean;
 }
@@ -16,6 +19,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<SessionUser | null>(() => loadSession()?.user ?? null);
   const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   // Any 401 from the API clears the session; follow it here.
   useEffect(() => {
@@ -40,12 +44,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .catch(() => undefined); // 401 is handled by the API client
   }, []);
 
-  const signIn = useCallback(async (username: string, password: string) => {
-    const res = await api.login(username, password);
-    saveSession({ token: res.access_token, expiresAt: res.expires_at, user: res.user });
-    setNotice(null);
-    setUser(res.user);
-  }, []);
+  const signIn = useCallback(
+    async (username: string, password: string) => {
+      const res = await api.login(username, password);
+      saveSession({ token: res.access_token, expiresAt: res.expires_at, user: res.user });
+      setNotice(null);
+      setUser(res.user);
+      toast(`Welcome, ${res.user.name.split(' ')[0]}! You are signed in.`);
+    },
+    [toast],
+  );
+
+  const signUp = useCallback(
+    async (username: string, name: string, password: string) => {
+      const res = await api.register(username, name, password);
+      saveSession({ token: res.access_token, expiresAt: res.expires_at, user: res.user });
+      setNotice(null);
+      setUser(res.user);
+      toast(`Welcome, ${res.user.name.split(' ')[0]}! Your account is ready.`);
+    },
+    [toast],
+  );
 
   const signOut = useCallback(() => {
     clearSession(false);
@@ -55,7 +74,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const can = useCallback((permission: string) => !!user?.permissions.includes(permission), [user]);
 
-  return <AuthContext.Provider value={{ user, notice, signIn, signOut, can }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, notice, signIn, signUp, signOut, can }}>{children}</AuthContext.Provider>
+  );
 };
 
 export function useAuth(): AuthState {

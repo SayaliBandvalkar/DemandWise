@@ -228,6 +228,7 @@ class UserStore:
         self,
         username: str,
         *,
+        new_username: Optional[str] = None,
         name: Optional[str] = None,
         role: Optional[str] = None,
         password: Optional[str] = None,
@@ -236,6 +237,13 @@ class UserStore:
             row = self._row(conn, username)
             if row is None:
                 raise KeyError(username)
+            target = row["username"]
+            if new_username is not None and new_username.strip().lower() != row["username"]:
+                target = new_username.strip().lower()
+                if not USERNAME_PATTERN.match(target):
+                    raise UserError("Usernames are 3–32 characters: lowercase letters, digits, dot, dash or underscore.")
+                if self._row(conn, target) is not None:
+                    raise UserError(f"The username '{target}' is already taken.")
             new_name = (name.strip() if name is not None else row["name"]) or row["username"]
             new_role = role if role is not None else row["role"]
             if new_role not in ROLE_LABELS:
@@ -247,14 +255,15 @@ class UserStore:
                 _check_password_rules(password)
                 salt = secrets.token_bytes(16)
                 pw_hash = _hash_password(password, salt)
-            # A new password or role ends the account's existing sessions.
-            version = row["token_version"] + (1 if password or new_role != row["role"] else 0)
+            # A new username, password or role ends the account's existing sessions.
+            changed_login = bool(password) or new_role != row["role"] or target != row["username"]
+            version = row["token_version"] + (1 if changed_login else 0)
             conn.execute(
-                "UPDATE users SET name = ?, role = ?, salt = ?, password_hash = ?, token_version = ?, updated_at = ?"
-                " WHERE username = ?",
-                (new_name, new_role, salt, pw_hash, version, _now(), row["username"]),
+                "UPDATE users SET username = ?, name = ?, role = ?, salt = ?, password_hash = ?, token_version = ?,"
+                " updated_at = ? WHERE username = ?",
+                (target, new_name, new_role, salt, pw_hash, version, _now(), row["username"]),
             )
-        return User(username=row["username"], name=new_name, role=new_role, token_version=version)
+        return User(username=target, name=new_name, role=new_role, token_version=version)
 
     def delete(self, username: str) -> None:
         with self._lock, self._connect() as conn:
