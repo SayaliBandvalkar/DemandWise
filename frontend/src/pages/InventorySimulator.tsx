@@ -270,7 +270,7 @@ export const InventorySimulator: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className={`card p-5 sm:p-6 rounded-xl ${isUncertainty ? '!border-accent/40' : ''}`}
+                  className={`card p-5 sm:p-6 rounded-xl transition-transform duration-200 hover:-translate-y-1 ${isUncertainty ? '!border-accent/40' : ''}`}
                 >
                   <div className="flex items-center justify-between mb-4">
                     <span className={`eyebrow flex items-center gap-2 ${isUncertainty ? '!text-accent' : ''}`}>

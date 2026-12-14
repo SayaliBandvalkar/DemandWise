@@ -4,6 +4,39 @@ import { AblationStressRow, BenchmarkResults, DriftResponse, HierarchySummary } 
 import { BenchmarkStaleNotice } from '../components/BenchmarkStaleNotice';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { formatINR } from '../format';
+import { CountUp } from '../components/CountUp';
+
+/** A bar split into good / watch / alert zones, with a marker at `value`. */
+const Gauge: React.FC<{ value: number; max: number; zones: { upTo: number; cls: string; label: string }[] }> = ({
+  value,
+  max,
+  zones,
+}) => {
+  const pos = Math.min(100, Math.max(0, (value / max) * 100));
+  let start = 0;
+  return (
+    <div className="pt-1">
+      <div className="relative h-2.5 rounded-full overflow-hidden flex">
+        {zones.map((z) => {
+          const width = ((Math.min(z.upTo, max) - start) / max) * 100;
+          start = Math.min(z.upTo, max);
+          return <div key={z.label} className={`${z.cls} h-full`} style={{ width: `${width}%` }} />;
+        })}
+      </div>
+      <div className="relative h-0">
+        <span
+          className="absolute -top-[15px] w-4 h-4 -ml-2 rounded-full bg-surface border-[3px] border-fg shadow transition-all duration-700"
+          style={{ left: `${pos}%` }}
+        />
+      </div>
+      <div className="flex justify-between text-[10px] text-muted mt-2">
+        {zones.map((z) => (
+          <span key={z.label}>{z.label}</span>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const errorMessage = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
@@ -155,11 +188,21 @@ export const ExperimentsMonitoring: React.FC = () => {
             </div>
 
             <div className="flex items-baseline space-x-3">
-              <span className="font-serif text-[40px] leading-none text-fg tabular-nums">{driftData.psi_value.toFixed(2)}</span>
+              <CountUp value={driftData.psi_value} format={(n) => n.toFixed(2)} className="font-serif text-[40px] leading-none text-fg" />
               <span className="text-xs text-muted">
                 last {driftData.tracking_signal_window_days || 28} days vs. before · under 0.10 is stable
               </span>
             </div>
+
+            <Gauge
+              value={driftData.psi_value}
+              max={0.5}
+              zones={[
+                { upTo: 0.1, cls: 'bg-emerald-400/70', label: 'Stable' },
+                { upTo: 0.25, cls: 'bg-amber-400/70', label: 'Some change' },
+                { upTo: 0.5, cls: 'bg-rose-400/70', label: 'Big change' },
+              ]}
+            />
 
             <p className="text-xs text-fg-soft leading-relaxed bg-surface-2 p-3 rounded-xl border border-line">
               {driftData.summary}
@@ -182,11 +225,20 @@ export const ExperimentsMonitoring: React.FC = () => {
             </div>
 
             <div className="flex items-baseline space-x-3">
-              <span className="font-serif text-[40px] leading-none text-fg tabular-nums">{driftData.max_tracking_signal.toFixed(2)}</span>
+              <CountUp value={driftData.max_tracking_signal} format={(n) => n.toFixed(2)} className="font-serif text-[40px] leading-none text-fg" />
               <span className="text-xs text-muted">
                 {driftData.tracking_signal_model ? `${driftData.tracking_signal_model} · ` : ''}alert beyond ±4
               </span>
             </div>
+
+            <Gauge
+              value={Math.abs(driftData.max_tracking_signal)}
+              max={12}
+              zones={[
+                { upTo: 4, cls: 'bg-emerald-400/70', label: 'Balanced' },
+                { upTo: 12, cls: 'bg-rose-400/70', label: 'Keeps missing one way' },
+              ]}
+            />
 
             <p className="text-xs text-fg-soft leading-relaxed bg-surface-2 p-3 rounded-xl border border-line">
               {!driftData.tracking_signal_alert

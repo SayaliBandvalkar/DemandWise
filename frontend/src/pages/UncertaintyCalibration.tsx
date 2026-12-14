@@ -213,7 +213,7 @@ export const UncertaintyCalibration: React.FC = () => {
                 const inside = days.filter((d) => d.inside).length;
                 const ok = keepsPromise(days);
                 return (
-                  <div key={key} className="rounded-xl border border-line p-4 sm:p-5">
+                  <div key={key} className="rounded-xl border border-line p-4 sm:p-5 transition-colors hover:border-line-strong hover:bg-surface-2/40">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-sm font-semibold text-fg flex items-center gap-2">
@@ -228,12 +228,20 @@ export const UncertaintyCalibration: React.FC = () => {
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {days.map((d) => (
-                        <span
-                          key={d.date}
-                          title={`${niceDate(d.date)}: ${d.inside ? 'inside' : 'outside'} the range`}
-                          className={`w-4 h-4 rounded-full ${d.inside ? 'bg-emerald-400' : 'bg-rose-400'}`}
-                        />
+                      {days.map((d, i) => (
+                        <span key={d.date} className="relative group/dot">
+                          <span
+                            tabIndex={0}
+                            aria-label={`${niceDate(d.date)}: ${d.inside ? 'inside' : 'outside'} the range`}
+                            className={`pop-in block w-4 h-4 rounded-full cursor-help transition-transform hover:scale-125 focus:scale-125 focus:outline-none ${
+                              d.inside ? 'bg-emerald-400' : 'bg-rose-400'
+                            }`}
+                            style={{ animationDelay: `${i * 35}ms` }}
+                          />
+                          <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-md bg-fg text-bg text-[11px] whitespace-nowrap opacity-0 translate-y-1 transition-all group-hover/dot:opacity-100 group-hover/dot:translate-y-0 group-focus-within/dot:opacity-100 z-10">
+                            {niceDate(d.date)} · {d.inside ? 'inside' : 'outside'}
+                          </span>
+                        </span>
                       ))}
                     </div>
                   </div>

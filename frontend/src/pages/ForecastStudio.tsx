@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { ForecastResponse } from '../types';
 import { ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
-import { Play, Loader2 } from 'lucide-react';
+import { Play, Loader2, Target, Percent, Scale, Trophy } from 'lucide-react';
+import { KpiCard } from '../components/KpiCard';
+import { ChartTooltip, formatDay } from '../components/ChartTooltip';
 import {
   LineChart,
   Line,
@@ -12,8 +14,9 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
+  ReferenceArea,
 } from 'recharts';
-import { chart, tooltipStyle } from '../theme';
+import { chart } from '../theme';
 
 export const ForecastStudio: React.FC = () => {
   const [allSeries, setAllSeries] = useState<string[]>(['Total']);
@@ -152,22 +155,47 @@ export const ForecastStudio: React.FC = () => {
       {/* Accuracy */}
       {forecastData && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: 'Average error', value: `${forecastData.metrics.mae}`, hint: 'Mean absolute error, in units' },
-            { label: 'Error %', value: `${forecastData.metrics.wape_pct}%`, hint: 'Weighted absolute percentage error (WAPE)' },
-            { label: 'Bias', value: `${forecastData.metrics.norm_bias_pct}%`, hint: 'Positive means the forecast runs high' },
-            {
-              label: 'vs. simple forecast',
-              value: `${forecastData.metrics.mase}`,
-              hint: 'MASE: below 1 beats a naive forecast',
-              cls: forecastData.metrics.mase < 1 ? 'text-emerald-400' : 'text-accent',
-            },
-          ].map((m) => (
-            <div key={m.label} className="card p-4 rounded-xl" title={m.hint}>
-              <span className="eyebrow block">{m.label}</span>
-              <span className={`font-serif text-[24px] leading-tight mt-1 block ${m.cls ?? 'text-fg'}`}>{m.value}</span>
-            </div>
-          ))}
+          <KpiCard
+            label="Average error"
+            value={`${forecastData.metrics.mae}`}
+            numeric={forecastData.metrics.mae}
+            format={(n) => `${n.toFixed(1)} units`}
+            delta="Off by this much per day"
+            icon={<Target className="w-4 h-4" />}
+          />
+          <KpiCard
+            label="Error %"
+            value={`${forecastData.metrics.wape_pct}%`}
+            numeric={forecastData.metrics.wape_pct}
+            format={(n) => `${n.toFixed(1)}%`}
+            delta={forecastData.metrics.wape_pct <= 15 ? 'Good accuracy' : 'Room to improve'}
+            deltaType={forecastData.metrics.wape_pct <= 15 ? 'positive' : 'negative'}
+            icon={<Percent className="w-4 h-4" />}
+          />
+          <KpiCard
+            label="Bias"
+            value={`${forecastData.metrics.norm_bias_pct}%`}
+            numeric={forecastData.metrics.norm_bias_pct}
+            format={(n) => `${n > 0 ? '+' : ''}${n.toFixed(1)}%`}
+            delta={
+              Math.abs(forecastData.metrics.norm_bias_pct) < 5
+                ? 'Balanced: not too high or low'
+                : forecastData.metrics.norm_bias_pct > 0
+                  ? 'Runs too high'
+                  : 'Runs too low'
+            }
+            deltaType={Math.abs(forecastData.metrics.norm_bias_pct) < 5 ? 'positive' : 'negative'}
+            icon={<Scale className="w-4 h-4" />}
+          />
+          <KpiCard
+            label="vs. simple forecast"
+            value={`${forecastData.metrics.mase}`}
+            numeric={forecastData.metrics.mase}
+            format={(n) => n.toFixed(2)}
+            delta={forecastData.metrics.mase < 1 ? 'Beats the simple method' : 'Worse than the simple method'}
+            deltaType={forecastData.metrics.mase < 1 ? 'positive' : 'negative'}
+            icon={<Trophy className="w-4 h-4" />}
+          />
         </div>
       )}
 
@@ -197,15 +225,25 @@ export const ForecastStudio: React.FC = () => {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} opacity={0.5} />
+              {forecastData.predictions.length > 0 && (
+                <ReferenceArea
+                  x1={forecastData.predictions[0].date}
+                  x2={forecastData.predictions[forecastData.predictions.length - 1].date}
+                  fill={chart.primary}
+                  fillOpacity={0.06}
+                  label={{ value: 'Forecast period', position: 'insideTop', fontSize: 11, fill: chart.primary }}
+                />
+              )}
               <XAxis dataKey="date" stroke={chart.axis} fontSize={10} tickFormatter={(d) => d.slice(5)} />
               <YAxis stroke={chart.axis} fontSize={11} />
               <Tooltip
-                contentStyle={tooltipStyle}
+                cursor={{ stroke: chart.axis, strokeDasharray: '4 4' }}
+                content={(p) => <ChartTooltip {...p} labelFormat={formatDay} />}
               />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
               <Line type="monotone" dataKey="history" stroke={chart.muted} strokeWidth={1.5} dot={false} name="History" />
-              <Line type="monotone" dataKey="actual" stroke={chart.positive} strokeWidth={2.5} name="Actual" />
-              <Line type="monotone" dataKey="forecast" stroke={chart.primary} strokeWidth={2.5} strokeDasharray="4 4" name="Forecast" />
+              <Line type="monotone" dataKey="actual" stroke={chart.positive} strokeWidth={2.5} name="Actual" dot={{ r: 2.5 }} activeDot={{ r: 5, strokeWidth: 2, stroke: '#FBF8F2' }} />
+              <Line type="monotone" dataKey="forecast" stroke={chart.primary} strokeWidth={2.5} strokeDasharray="4 4" name="Forecast" dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: '#FBF8F2' }} />
             </LineChart>
           </ResponsiveContainer>
           )}

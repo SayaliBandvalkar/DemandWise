@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { ReconciliationResponse } from '../types';
 import { EmptyState, ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
 import { ArrowRight, CheckCircle2, Loader2, RefreshCw, XCircle } from 'lucide-react';
+import { CountUp } from '../components/CountUp';
 
 const METHOD_INFO: Record<string, { name: string; desc: string }> = {
   unreconciled: { name: 'No fix', desc: 'The raw forecasts, before any fixing' },
@@ -112,15 +113,19 @@ export const ReconciliationLab: React.FC = () => {
             </p>
 
             <div className="mt-6 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-4">
-              <div className="rounded-xl bg-rose-500/10 border border-rose-500/25 p-5">
+              <div className="rounded-xl bg-rose-500/10 border border-rose-500/25 p-5 transition-transform hover:-translate-y-0.5">
                 <div className="flex items-center gap-2 text-rose-400 text-sm font-semibold">
                   <XCircle className="w-4 h-4" /> Before
                 </div>
-                <div className="font-serif text-4xl text-fg mt-2">{fmt(raw.max_coherence_error)} units</div>
+                <div className="font-serif text-4xl text-fg mt-2">
+                  <CountUp value={raw.max_coherence_error} format={fmt} /> units
+                </div>
                 <div className="text-sm text-fg-soft mt-1">missing or extra — the parts did not add up to the total</div>
               </div>
-              <ArrowRight className="w-6 h-6 text-muted mx-auto rotate-90 md:rotate-0" />
-              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-5">
+              <span className="w-10 h-10 rounded-full bg-surface-2 border border-line flex items-center justify-center mx-auto">
+                <ArrowRight className="w-5 h-5 text-accent rotate-90 md:rotate-0" />
+              </span>
+              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-5 transition-transform hover:-translate-y-0.5">
                 <div className="flex items-center gap-2 text-emerald-400 text-sm font-semibold">
                   <CheckCircle2 className="w-4 h-4" /> After
                 </div>
@@ -133,7 +138,9 @@ export const ReconciliationLab: React.FC = () => {
               Fixed with <strong className="text-fg">{prettyMethod(best.method)}</strong>.{' '}
               {improvement > 0.5 ? (
                 <>
-                  It also made the company-wide forecast <strong className="text-fg">{improvement.toFixed(0)}% more accurate</strong>{' '}
+                  It also made the company-wide forecast <strong className="text-fg">
+                    <CountUp value={improvement} format={(n) => n.toFixed(0)} />% more accurate
+                  </strong>{' '}
                   (off by {fmt(best.total_series_mae)} units a day instead of {fmt(raw.total_series_mae)}).
                 </>
               ) : (
@@ -149,12 +156,12 @@ export const ReconciliationLab: React.FC = () => {
               Shorter bar = closer to real sales. The number is how far the company total was off, on average, per day.
             </p>
 
-            <ul className="mt-6 space-y-5">
-              {ranked.map((m) => {
+            <ul className="mt-5 space-y-2">
+              {ranked.map((m, i) => {
                 const isBest = m.method === best.method;
                 const isRaw = m.method === 'unreconciled';
                 return (
-                  <li key={m.method}>
+                  <li key={m.method} className="group rounded-xl -mx-3 px-3 py-2 transition-colors hover:bg-surface-2/70">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                       <div className="flex items-center gap-2">
                         <span className={`text-sm font-semibold ${isRaw ? 'text-muted' : 'text-fg'}`}>{prettyMethod(m.method)}</span>
@@ -168,8 +175,8 @@ export const ReconciliationLab: React.FC = () => {
                     <div className="text-xs text-muted mt-0.5">{METHOD_INFO[m.method]?.desc}</div>
                     <div className="mt-2 h-2.5 rounded-full bg-surface-2 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${isBest ? 'bg-accent' : isRaw ? 'bg-subtle' : 'bg-sage'}`}
-                        style={{ width: `${(m.total_series_mae / maxErr) * 100}%` }}
+                        className={`h-full rounded-full grow-x ${isBest ? 'bg-accent' : isRaw ? 'bg-subtle' : 'bg-sage'}`}
+                        style={{ width: `${(m.total_series_mae / maxErr) * 100}%`, animationDelay: `${i * 120}ms` }}
                       />
                     </div>
                   </li>

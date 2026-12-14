@@ -3,11 +3,15 @@ import { api } from '../api/client';
 import { DataQualityResult, DatasetSummary } from '../types';
 import { ErrorBanner, LoadingBlock, errorMessage, notifyDatasetChanged } from '../components/Status';
 import { HierarchyOverview } from '../components/HierarchyOverview';
-import { UploadCloud, RefreshCw, CheckCircle2, AlertCircle, AlertTriangle, Info } from 'lucide-react';
+import { UploadCloud, RefreshCw, CheckCircle2, AlertCircle, AlertTriangle, Info, FileSpreadsheet, Package, Store, CalendarRange } from 'lucide-react';
+import { KpiCard } from '../components/KpiCard';
+import { useToast } from '../components/Toast';
 
 const countCls = (n: number | undefined) => (n ? 'text-rose-400' : 'text-emerald-400');
 
 export const DataManagement: React.FC = () => {
+  const toast = useToast();
+  const [dragging, setDragging] = useState(false);
   const [summary, setSummary] = useState<DatasetSummary | null>(null);
   const [quality, setQuality] = useState<DataQualityResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,6 +59,7 @@ export const DataManagement: React.FC = () => {
     try {
       await api.generateDemo(skus, stores, regions, 42);
       setActionSuccess(`Generated a synthetic dataset with ${skus} SKUs, ${stores} stores and ${regions} regions.`);
+      toast('Sample data loaded.');
       notifyDatasetChanged();
       await loadData();
     } catch (e) {
@@ -68,7 +73,23 @@ export const DataManagement: React.FC = () => {
     const file = e.target.files?.[0];
     // Reset so selecting the same file again still triggers onChange.
     e.target.value = '';
+    if (file) await uploadFile(file);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    if (uploading || generating) return;
+    const file = e.dataTransfer.files?.[0];
     if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setActionError('Please drop a .csv file.');
+      return;
+    }
+    uploadFile(file);
+  };
+
+  const uploadFile = async (file: File) => {
     setActionError(null);
     setActionSuccess(null);
     setUploading(true);
@@ -76,6 +97,7 @@ export const DataManagement: React.FC = () => {
     try {
       await api.uploadDataset(file);
       setActionSuccess(`Successfully uploaded and validated ${file.name}`);
+      toast(`${file.name} uploaded and checked.`);
       notifyDatasetChanged();
       await loadData();
     } catch (err) {
@@ -112,9 +134,25 @@ export const DataManagement: React.FC = () => {
       )}
 
       {/* Upload Zone */}
-      <div className="card p-6 sm:p-8 rounded-xl border-dashed border-2 border-line hover:border-accent/40 transition-all text-center">
-        <UploadCloud className="w-8 h-8 text-accent mx-auto mb-2" />
-        <h3 className="text-sm font-semibold text-fg">Upload your sales data</h3>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+        className={`card p-6 sm:p-8 rounded-xl border-dashed border-2 transition-all text-center ${
+          dragging ? '!border-accent bg-accent/5 scale-[1.01]' : 'border-line hover:border-accent/40'
+        }`}
+      >
+        <span
+          className={`w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-3 transition-transform ${
+            dragging ? 'scale-110 -translate-y-1' : ''
+          }`}
+        >
+          <UploadCloud className="w-7 h-7 text-accent" />
+        </span>
+        <h3 className="text-sm font-semibold text-fg">{dragging ? 'Drop the file to upload it' : 'Drag a CSV here, or choose a file'}</h3>
         <p className="text-xs text-muted mt-1 max-w-md mx-auto">
           A CSV with columns: date, sku_id, category, store_id, region, units_sold, unit_price, unit_cost
         </p>
@@ -147,6 +185,43 @@ export const DataManagement: React.FC = () => {
 
       {loadError && <ErrorBanner message={loadError} onRetry={loadData} />}
       {loading && !summary && !loadError && <LoadingBlock message="Loading dataset…" />}
+
+      {summary && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard
+            label="Sales records"
+            value={summary.total_records}
+            numeric={summary.total_records}
+            format={(n) => Math.round(n).toLocaleString('en-IN')}
+            delta="One row per product, store and day"
+            icon={<FileSpreadsheet className="w-4 h-4" />}
+          />
+          <KpiCard
+            label="Products"
+            value={summary.num_skus}
+            numeric={summary.num_skus}
+            format={(n) => Math.round(n).toString()}
+            delta={`${summary.num_categories} categories`}
+            icon={<Package className="w-4 h-4" />}
+          />
+          <KpiCard
+            label="Stores"
+            value={summary.num_stores}
+            numeric={summary.num_stores}
+            format={(n) => Math.round(n).toString()}
+            delta={`${summary.num_regions} regions`}
+            icon={<Store className="w-4 h-4" />}
+          />
+          <KpiCard
+            label="Days with no sales"
+            value={`${summary.zero_demand_percentage}%`}
+            numeric={summary.zero_demand_percentage}
+            format={(n) => `${n.toFixed(1)}%`}
+            delta={`${summary.date_min} – ${summary.date_max}`}
+            icon={<CalendarRange className="w-4 h-4" />}
+          />
+        </div>
+      )}
 
       {/* Dataset Metadata & Quality Diagnostics Grid */}
       {(summary || quality) && (
