@@ -22,9 +22,11 @@ import { SessionUser, authHeader, clearSession } from '../auth/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
 
-/** A 401 on any call except sign-in means the session ended: sign the user out. */
-function handleUnauthorized(resp: Response, endpoint: string) {
-  if (resp.status === 401 && !endpoint.startsWith('/auth/login')) clearSession(true);
+/** A 401 on any call except sign-in means the session ended: sign the user out, saying why. */
+function handleUnauthorized(resp: Response, endpoint: string, reason: string) {
+  if (resp.status === 401 && !endpoint.startsWith('/auth/login')) {
+    clearSession(true, /maintenance/i.test(reason) ? reason : undefined);
+  }
 }
 
 async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T> {
@@ -40,7 +42,6 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T>
   });
 
   if (!resp.ok) {
-    handleUnauthorized(resp, endpoint);
     const errorText = await resp.text();
     let parsedError = errorText;
     try {
@@ -49,7 +50,10 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T>
     } catch {
       // Keep raw
     }
-    throw new Error(resp.status === 401 || resp.status === 403 ? String(parsedError) : `API Error [${resp.status}]: ${parsedError}`);
+    handleUnauthorized(resp, endpoint, String(parsedError));
+    throw new Error(
+      [401, 403, 503].includes(resp.status) ? String(parsedError) : `API Error [${resp.status}]: ${parsedError}`,
+    );
   }
 
   if (resp.status === 204) return undefined as T;
@@ -57,6 +61,27 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T>
 }
 
 export type AccountRole = 'admin' | 'user';
+
+/** Site-wide switches the administrator controls. */
+export interface SiteSettings {
+  allow_signup: boolean;
+  maintenance: boolean;
+  announcement: string;
+}
+
+export interface AdminOverview {
+  users: number;
+  admins: number;
+  new_last_7_days: number;
+  active_last_7_days: number;
+  failed_sign_ins_24h: number;
+  sign_ins_24h: number;
+  audit_records: number;
+  audit_valid: boolean;
+  version: string;
+  settings: SiteSettings;
+  newest_users: Account[];
+}
 
 export interface Account {
   username: string;
@@ -100,6 +125,16 @@ export const api = {
       body: JSON.stringify({ username, name, password }),
     }),
   me: () => fetchJson<SessionUser>('/auth/me'),
+  /** Public: sign-up open, maintenance mode and the announcement banner. */
+  getSiteInfo: () => fetchJson<SiteSettings>('/auth/site'),
+
+  // Admin panel (administrators only)
+  getAdminOverview: () => fetchJson<AdminOverview>('/admin/overview'),
+  updateSiteSettings: (body: Partial<SiteSettings>) =>
+    fetchJson<SiteSettings>('/admin/settings', { method: 'PATCH', body: JSON.stringify(body) }),
+  signOutEveryone: () => fetchJson<{ signed_out: number }>('/admin/sign-out-everyone', { method: 'POST' }),
+  signOutUser: (username: string) =>
+    fetchJson<void>(`/users/${encodeURIComponent(username)}/sign-out`, { method: 'POST' }),
 
   // Users (administrators only)
   listUsers: () => fetchJson<Account[]>('/users'),
@@ -141,8 +176,8 @@ export const api = {
       headers: authHeader(),
     });
     if (!resp.ok) {
-      handleUnauthorized(resp, '/datasets/upload');
       const errorText = await resp.text();
+      handleUnauthorized(resp, '/datasets/upload', errorText);
       let message = errorText;
       try {
         const detail = JSON.parse(errorText).detail;

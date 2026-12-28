@@ -36,10 +36,10 @@ export function saveSession(s: Session) {
   localStorage.setItem(KEY, JSON.stringify(s));
 }
 
-/** Clear the session; `expired` tells the app to show "please sign in again". */
-export function clearSession(expired = false) {
+/** Clear the session; `expired` tells the app to show "please sign in again", or `message` if given. */
+export function clearSession(expired = false, message?: string) {
   localStorage.removeItem(KEY);
-  window.dispatchEvent(new CustomEvent(SIGNED_OUT_EVENT, { detail: { expired } }));
+  window.dispatchEvent(new CustomEvent(SIGNED_OUT_EVENT, { detail: { expired, message } }));
 }
 
 export const authHeader = (): Record<string, string> => {

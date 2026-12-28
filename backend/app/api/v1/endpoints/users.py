@@ -90,6 +90,20 @@ def update_account(username: str, req: UpdateAccount, admin: User = Depends(requ
     return user_store().public(updated.username)
 
 
+@router.post("/{username}/sign-out", status_code=status.HTTP_204_NO_CONTENT)
+def sign_out_account(username: str, admin: User = Depends(require_admin)):
+    """End all of one user's sessions; they must sign in again."""
+    if admin.username == username.lower():
+        raise _bad_request(UserError("Use Sign out in the sidebar to end your own session."))
+    if user_store().sign_out(username) == 0:
+        raise _not_found(username)
+    audit_logger.log_event(
+        event_type="USER_ADMIN",
+        action=f"Signed out user '{username.lower()}'",
+        details={"username": username.lower()},
+    )
+
+
 @router.delete("/{username}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(username: str, admin: User = Depends(require_admin)):
     """Remove a user. Their sessions stop working at once."""

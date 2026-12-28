@@ -7,7 +7,8 @@ interface AuthState {
   user: SessionUser | null;
   /** Why the user was signed out, shown on the sign-in page. */
   notice: string | null;
-  signIn: (username: string, password: string) => Promise<void>;
+  /** Sign in. With adminOnly, refuse any account that is not an administrator. */
+  signIn: (username: string, password: string, adminOnly?: boolean) => Promise<void>;
   /** Create your own account (ordinary User role) and sign in. */
   signUp: (username: string, name: string, password: string) => Promise<void>;
   signOut: () => void;
@@ -25,7 +26,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const onSignedOut = (e: Event) => {
       setUser(null);
-      if ((e as CustomEvent).detail?.expired) setNotice('Your session ended. Please sign in again.');
+      const detail = (e as CustomEvent).detail;
+      if (detail?.message) setNotice(detail.message);
+      else if (detail?.expired) setNotice('Your session ended. Please sign in again.');
     };
     window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
     return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
@@ -45,12 +48,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signIn = useCallback(
-    async (username: string, password: string) => {
+    async (username: string, password: string, adminOnly = false) => {
       const res = await api.login(username, password);
+      if (adminOnly && res.user.role !== 'admin') {
+        // Nothing is stored: the person stays signed out.
+        throw new Error(
+          `'${res.user.username}' is an ordinary account, not an administrator. Accounts made with Create account are ` +
+            'always ordinary. An administrator can make it an administrator in the Admin panel, under Users.',
+        );
+      }
       saveSession({ token: res.access_token, expiresAt: res.expires_at, user: res.user });
       setNotice(null);
       setUser(res.user);
-      toast(`Welcome, ${res.user.name.split(' ')[0]}! You are signed in.`);
+      toast(
+        adminOnly
+          ? `Welcome, ${res.user.name.split(' ')[0]}! You are in the admin panel.`
+          : `Welcome, ${res.user.name.split(' ')[0]}! You are signed in.`,
+      );
     },
     [toast],
   );

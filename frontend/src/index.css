@@ -298,3 +298,13 @@ input[type='range'] {
     transform: none;
   }
 }
+
+/* Keep autofilled inputs in the theme colours instead of the browser's blue. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: rgb(var(--fg));
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--surface-2)) inset;
+  caret-color: rgb(var(--fg));
+  transition: background-color 9999s ease-out 0s;
+}

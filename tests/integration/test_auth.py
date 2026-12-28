@@ -224,3 +224,76 @@ def test_decision_rejects_unknown_policy(member):
         json={"sku_id": "S", "store_id": "T", "policy": "Whatever", "target_service_level": 0.9, "total_cost": 1, "fill_rate_pct": 50},
     )
     assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------- admin panel
+
+
+def _new_user(admin, username: str, password: str = "panel-password") -> TestClient:
+    admin.delete(f"/api/v1/users/{username}")
+    resp = admin.post("/api/v1/users", json={"username": username, "password": password, "role": "user"})
+    assert resp.status_code == 201, resp.text
+    return _client(username, password)
+
+
+def test_admin_panel_is_invisible_to_ordinary_users(member):
+    for method, path in [
+        ("get", "/api/v1/admin/overview"),
+        ("get", "/api/v1/admin/settings"),
+        ("patch", "/api/v1/admin/settings"),
+        ("post", "/api/v1/admin/sign-out-everyone"),
+        ("post", "/api/v1/users/riya/sign-out"),
+    ]:
+        assert getattr(member, method)(path, **({"json": {}} if method == "patch" else {})).status_code == 404
+
+
+def test_admin_overview_counts_real_accounts(admin, member):
+    data = admin.get("/api/v1/admin/overview").json()
+    listed = admin.get("/api/v1/users").json()
+    assert data["users"] == len(listed)
+    assert data["admins"] == sum(1 for u in listed if u["role"] == "admin") >= 1
+    assert data["audit_records"] > 0 and data["settings"]["allow_signup"] in (True, False)
+
+
+def test_site_info_is_public_and_announcement_is_shown(admin):
+    assert admin.patch("/api/v1/admin/settings", json={"announcement": "  Stock count on Friday  "}).status_code == 200
+    info = _client().get("/api/v1/auth/site").json()
+    assert info["announcement"] == "Stock count on Friday"
+    admin.patch("/api/v1/admin/settings", json={"announcement": ""})
+    assert _client().get("/api/v1/auth/site").json()["announcement"] == ""
+
+
+def test_admin_can_turn_sign_up_off(admin):
+    assert admin.patch("/api/v1/admin/settings", json={"allow_signup": False}).json()["allow_signup"] is False
+    try:
+        resp = _client().post("/api/v1/auth/register", json={"username": "latecomer", "password": "long-enough"})
+        assert resp.status_code == 403
+    finally:
+        admin.patch("/api/v1/admin/settings", json={"allow_signup": True})
+
+
+def test_maintenance_mode_lets_only_admins_in(admin):
+    user = _new_user(admin, "maint.user")
+    assert admin.patch("/api/v1/admin/settings", json={"maintenance": True}).status_code == 200
+    try:
+        assert user.get("/api/v1/datasets").status_code == 401  # signed out with the maintenance message
+        login = _client().post("/api/v1/auth/login", json={"username": "maint.user", "password": "panel-password"})
+        assert login.status_code == 503
+        assert admin.get("/api/v1/admin/overview").status_code == 200
+        _client(*ADMIN)  # administrators can still sign in
+    finally:
+        admin.patch("/api/v1/admin/settings", json={"maintenance": False})
+    assert user.get("/api/v1/datasets").status_code == 200
+
+
+def test_admin_can_sign_out_one_user_or_everyone(admin):
+    one = _new_user(admin, "signout.one")
+    two = _new_user(admin, "signout.two")
+    assert admin.post("/api/v1/users/signout.one/sign-out").status_code == 204
+    assert one.get("/api/v1/auth/me").status_code == 401
+    assert two.get("/api/v1/auth/me").status_code == 200
+    assert admin.post("/api/v1/admin/sign-out-everyone").json()["signed_out"] >= 1
+    assert two.get("/api/v1/auth/me").status_code == 401
+    assert admin.get("/api/v1/auth/me").status_code == 200  # the admin keeps their own session
+    for name in ("signout.one", "signout.two", "maint.user"):
+        admin.delete(f"/api/v1/users/{name}")

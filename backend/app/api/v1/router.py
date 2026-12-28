@@ -8,6 +8,7 @@ from backend.app.core.config import settings
 from backend.app.core.security import get_current_user
 
 from backend.app.api.v1.endpoints import (
+    admin,
     auth,
     datasets,
     evaluations,
@@ -39,6 +40,7 @@ api_router.include_router(evaluations.router, prefix="/evaluations", tags=["Mode
 api_router.include_router(monitoring.router, prefix="/monitoring", tags=["Monitoring, Drift & Audit"], dependencies=signed_in)
 api_router.include_router(workflow.router, prefix="/workflow", tags=["Planning Workflow"], dependencies=signed_in)
 api_router.include_router(users.router, prefix="/users", tags=["Users (admin only)"])
+api_router.include_router(admin.router, prefix="/admin", tags=["Admin panel (admin only)"])
 
 
 @api_router.get("/health", tags=["System"])

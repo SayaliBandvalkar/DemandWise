@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, KeyRound, Loader2, Pencil, Trash2, UserPlus, X } from 'lucide-react';
+import { Check, Eye, EyeOff, KeyRound, Loader2, LogOut, Pencil, Search, Trash2, UserPlus, X } from 'lucide-react';
 import { api, Account, AccountRole } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
@@ -176,7 +176,7 @@ const AddUserForm: React.FC<{ onAdded: (a: Account) => void }> = ({ onAdded }) =
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted">Users can use every page. Only administrators see this Users page.</p>
+        <p className="text-xs text-muted">Users can use every page. Only administrators see this admin panel.</p>
         <button
           type="submit"
           disabled={busy}
@@ -241,6 +241,19 @@ const UserRow: React.FC<{
     }
   };
 
+  const signOut = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.signOutUser(account.username);
+      toast(`Signed out ${account.username}. They must sign in again.`, 'info');
+    } catch (err) {
+      setError(errorMessage(err, 'Could not sign the user out'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async () => {
     setBusy(true);
     setError(null);
@@ -280,6 +293,16 @@ const UserRow: React.FC<{
             >
               <Pencil className="w-3.5 h-3.5" /> Edit
             </button>
+            {!isMe && (
+              <button
+                onClick={signOut}
+                disabled={busy}
+                title="End all of this user's sessions"
+                className="px-3 py-1.5 rounded-lg btn-soft text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Sign out
+              </button>
+            )}
             {!isMe && (
               <button
                 onClick={() => setConfirmDelete(true)}
@@ -368,9 +391,13 @@ const UserRow: React.FC<{
   );
 };
 
-export const UserAdmin: React.FC = () => {
+/** The user list and add form. `embedded` drops the page padding, for use inside the admin panel. */
+export const UserAdmin: React.FC<{ embedded?: boolean }> = ({ embedded }) => {
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const shown = accounts?.filter((a) => !q || `${a.username} ${a.name} ${a.role_label}`.toLowerCase().includes(q));
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -393,13 +420,26 @@ export const UserAdmin: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className={embedded ? 'space-y-6' : 'p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto'}>
       <AddUserForm onAdded={(a) => setAccounts((prev) => [...(prev ?? []), a])} />
 
       <div className="card p-5 sm:p-6 rounded-xl">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-semibold text-fg">People who can sign in</div>
-          {accounts && <span className="text-xs text-muted">{accounts.length} total</span>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm font-semibold text-fg">
+            People who can sign in
+            {accounts && <span className="ml-2 text-xs font-normal text-muted">{accounts.length} total</span>}
+          </div>
+          {accounts && accounts.length > 3 && (
+            <label className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search users"
+                className="w-full bg-surface-2 border border-line rounded-xl pl-9 pr-3 py-2 text-sm text-fg focus:outline-none focus:border-accent"
+              />
+            </label>
+          )}
         </div>
         {error && (
           <div className="mt-4">
@@ -407,9 +447,10 @@ export const UserAdmin: React.FC = () => {
           </div>
         )}
         {!accounts && !error && <LoadingBlock />}
-        {accounts && (
+        {shown && shown.length === 0 && <p className="py-6 text-center text-sm text-muted">No user matches “{query}”.</p>}
+        {shown && (
           <ul className="mt-2 divide-y divide-line">
-            {accounts.map((a) => (
+            {shown.map((a) => (
               <UserRow
                 key={a.username}
                 account={a}
