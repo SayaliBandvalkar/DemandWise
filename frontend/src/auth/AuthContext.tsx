@@ -8,10 +8,9 @@ interface AuthState {
   /** Why the user was signed out, shown on the sign-in page. */
   notice: string | null;
   signIn: (username: string, password: string) => Promise<SessionUser>;
-  /** Create your own account (ordinary User role) and sign in. */
+  /** Create your own account and sign in. */
   signUp: (username: string, name: string, password: string) => Promise<void>;
   signOut: () => void;
-  can: (permission: string) => boolean;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -32,7 +31,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
   }, []);
 
-  // Re-check a stored session with the server once (role changes, revoked users).
+  // Re-check a stored session with the server once (changed passwords, removed accounts).
   useEffect(() => {
     if (!loadSession()) return;
     api
@@ -74,10 +73,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   }, []);
 
-  const can = useCallback((permission: string) => !!user?.permissions.includes(permission), [user]);
-
   return (
-    <AuthContext.Provider value={{ user, notice, signIn, signUp, signOut, can }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, notice, signIn, signUp, signOut }}>{children}</AuthContext.Provider>
   );
 };
 

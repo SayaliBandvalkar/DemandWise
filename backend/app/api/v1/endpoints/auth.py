@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -29,9 +28,6 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     username: str
     name: str
-    role: str
-    role_label: str
-    permissions: List[str]
 
 
 class RegisterRequest(BaseModel):
@@ -66,20 +62,16 @@ def login(req: LoginRequest):
     audit_logger.log_event(
         event_type="AUTH",
         action=f"{user.name} signed in",
-        details={"username": user.username, "role": user.role},
+        details={"username": user.username},
     )
     return LoginResponse(access_token=token, expires_at=expires_at, user=UserResponse(**user.to_dict()))
 
 
 @router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
 def register(req: RegisterRequest):
-    """Create your own account and sign in.
-
-    New accounts always get the ordinary User role, so signing up can never make
-    someone an administrator.
-    """
+    """Create your own account and sign in. Every account is the same."""
     try:
-        user = user_store().create(username=req.username, name=req.name, password=req.password, role="user")
+        user = user_store().create(username=req.username, name=req.name, password=req.password)
     except UserError as err:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
 
@@ -88,12 +80,12 @@ def register(req: RegisterRequest):
     audit_logger.log_event(
         event_type="USER_ADMIN",
         action=f"New account '{user.username}' created by sign-up",
-        details={"username": user.username, "role": user.role},
+        details={"username": user.username},
     )
     return LoginResponse(access_token=token, expires_at=expires_at, user=UserResponse(**user.to_dict()))
 
 
 @router.get("/me", response_model=UserResponse)
 def me(user: User = Depends(get_current_user)):
-    """The signed-in user and what they are allowed to do."""
+    """The signed-in user."""
     return UserResponse(**user.to_dict())

@@ -3,9 +3,6 @@
 export interface SessionUser {
   username: string;
   name: string;
-  role: 'admin' | 'user';
-  role_label: string;
-  permissions: string[];
 }
 
 interface Session {

@@ -52,10 +52,10 @@ def test_no_demo_accounts_are_offered():
         assert _client().post("/api/v1/auth/login", json={"username": username, "password": password}).status_code == 401
 
 
-def test_first_admin_signs_in_with_any_username_case():
+def test_first_account_signs_in_with_any_username_case():
     resp = _client().post("/api/v1/auth/login", json={"username": "Sayali", "password": ADMIN[1]})
     assert resp.status_code == 200
-    assert resp.json()["user"]["role"] == "admin"
+    assert resp.json()["user"]["username"] == "sayali"
 
 
 @pytest.mark.parametrize("token", ["garbage", "a.b", "e30.AAAA"])
@@ -68,7 +68,7 @@ def test_tampered_token_is_rejected(member):
     token = member.headers["Authorization"].split(" ", 1)[1]
     payload, sig = token.split(".")
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-    claims["sub"] = "sayali"  # try to become the admin without re-signing
+    claims["sub"] = "sayali"  # try to become another account without re-signing
     forged = base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b"=").decode()
     resp = _client().get("/api/v1/auth/me", headers={"Authorization": f"Bearer {forged}.{sig}"})
     assert resp.status_code == 401
@@ -81,11 +81,10 @@ def test_wrong_password_fails_and_is_audited(admin):
     assert any(r["event_type"] == "AUTH" and r["status"] == "WARNING" for r in logs)
 
 
-def test_me_reports_permissions(admin, member):
-    assert "users:manage" in admin.get("/api/v1/auth/me").json()["permissions"]
-    me = member.get("/api/v1/auth/me").json()
-    assert me["role"] == "user"
-    assert me["permissions"] == []
+def test_every_account_is_the_same(admin, member):
+    first = admin.get("/api/v1/auth/me").json()
+    other = member.get("/api/v1/auth/me").json()
+    assert set(first) == set(other) == {"username", "name"}  # no role or permissions
 
 
 def test_anyone_can_create_an_account_and_sign_in():
@@ -93,7 +92,6 @@ def test_anyone_can_create_an_account_and_sign_in():
     assert resp.status_code == 201, resp.text
     body = resp.json()
     assert body["user"]["username"] == "akk"
-    assert body["user"]["role"] == "user"  # sign-up never grants admin
 
     # The returned token works, and the account can sign in again later.
     me = _client().get("/api/v1/auth/me", headers={"Authorization": f"Bearer {body['access_token']}"})
@@ -105,10 +103,10 @@ def test_sign_up_rejects_taken_names_and_short_passwords():
     assert _client().post("/api/v1/auth/register", json={"username": "sayali", "password": "whatever-123"}).status_code == 400
     assert _client().post("/api/v1/auth/register", json={"username": "newbie", "password": "short"}).status_code == 422
     assert _client().post("/api/v1/auth/register", json={"username": "bad name!", "password": "long-enough"}).status_code == 400
-    # Extra fields such as a role are ignored: still an ordinary user.
+    # Extra fields such as a role are ignored.
     resp = _client().post("/api/v1/auth/register", json={"username": "sneaky", "password": "long-enough", "role": "admin"})
     assert resp.status_code == 201
-    assert resp.json()["user"]["role"] == "user"
+    assert "role" not in resp.json()["user"]
 
 
 # ---------------------------------------------------------------- no admin panel
@@ -125,15 +123,14 @@ def test_sign_up_rejects_taken_names_and_short_passwords():
         ("get", "/api/v1/auth/site"),
     ],
 )
-def test_admin_panel_is_gone_even_for_the_administrator(admin, method, path):
+def test_admin_panel_is_gone(admin, method, path):
     assert getattr(admin, method)(path).status_code in (404, 405)
 
 
-def test_account_changes_are_audited_for_admins_only(admin, member):
-    admin_events = {r["event_type"] for r in admin.get("/api/v1/monitoring/audit?limit=50").json()}
-    member_events = {r["event_type"] for r in member.get("/api/v1/monitoring/audit?limit=50").json()}
-    assert "USER_ADMIN" in admin_events
-    assert "USER_ADMIN" not in member_events
+def test_everyone_sees_the_same_audit_log(admin, member):
+    first = [r["record_hash"] for r in admin.get("/api/v1/monitoring/audit?limit=50").json()]
+    other = [r["record_hash"] for r in member.get("/api/v1/monitoring/audit?limit=50").json()]
+    assert first == other
 
 
 # ---------------------------------------------------------------- planning
@@ -149,7 +146,7 @@ def test_actions_are_attributed_to_the_signed_in_user(member, admin):
     assert resp.status_code == 200
     latest = admin.get("/api/v1/monitoring/audit?limit=1").json()[0]
     assert latest["event_type"] == "FORECAST_RUN"
-    assert latest["actor"] == "riya (User)"
+    assert latest["actor"] == "riya"
 
 
 def test_decision_is_recorded_and_completes_the_workflow(member):

@@ -5,9 +5,9 @@ Design (standard library only, no extra dependencies):
 * Accounts live in a small SQLite database (``artifacts/demandwise_users.db`` by
   default, git-ignored; override with ``DEMANDWISE_USERS_DB``). Passwords are
   kept only as salted PBKDF2-SHA256 hashes.
-* There are two roles. ``admin`` can do everything and is the only role that can
-  see and manage accounts. ``user`` can use every planning page.
-* When the database has no accounts yet, the first administrator is created:
+* Every account is the same: there are no roles, and any signed-in user can use
+  every page.
+* When the database has no accounts yet, a first account is created:
   username ``DEMANDWISE_ADMIN_USERNAME`` (default ``demandwise``) with the password in
   ``DEMANDWISE_ADMIN_PASSWORD``. If that is not set a random password is
   generated once, written to ``artifacts/.demandwise_admin_password``
@@ -15,7 +15,7 @@ Design (standard library only, no extra dependencies):
   signing in.
 * Sign-in returns a bearer token: ``base64url(payload).base64url(HMAC-SHA256)``
   with an expiry. The token carries the account's ``token_version``, which goes
-  up whenever the password or role changes, so old sessions stop working. A
+  up whenever the password changes, so old sessions stop working. A
   deleted account's tokens stop working at once.
 * Each request's user is stored in a context variable so the audit log can
   record *who* performed an action.
@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -53,46 +53,22 @@ PBKDF2_ITERATIONS = 200_000
 MIN_PASSWORD_LENGTH = 8
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 
-ROLE_LABELS: Dict[str, str] = {
-    "admin": "Administrator",
-    "user": "User",
-}
-
-# Things only some roles may do. Every other page and action is open to any signed-in user.
-PERMISSIONS: Dict[str, frozenset] = {
-    "users:manage": frozenset({"admin"}),
-}
-
 
 @dataclass(frozen=True)
 class User:
     username: str
     name: str
-    role: str
     token_version: int = 0
 
-    @property
-    def role_label(self) -> str:
-        return ROLE_LABELS.get(self.role, self.role)
-
-    def can(self, permission: str) -> bool:
-        return self.role in PERMISSIONS.get(permission, frozenset())
-
     def to_dict(self) -> Dict[str, object]:
-        return {
-            "username": self.username,
-            "name": self.name,
-            "role": self.role,
-            "role_label": self.role_label,
-            "permissions": sorted(p for p in PERMISSIONS if self.can(p)),
-        }
+        return {"username": self.username, "name": self.name}
 
 
 current_user: ContextVar[Optional[User]] = ContextVar("demandwise_current_user", default=None)
 
 
 class UserError(ValueError):
-    """A user-management request that breaks a rule (shown to the admin as-is)."""
+    """An account request that breaks a rule (shown to the user as-is)."""
 
 
 # ---------------------------------------------------------------- passwords
@@ -127,7 +103,7 @@ class UserStore:
                 CREATE TABLE IF NOT EXISTS users (
                     username      TEXT PRIMARY KEY,
                     name          TEXT NOT NULL,
-                    role          TEXT NOT NULL,
+                    role          TEXT NOT NULL DEFAULT 'user',  -- unused, kept for old databases
                     salt          BLOB NOT NULL,
                     password_hash BLOB NOT NULL,
                     token_version INTEGER NOT NULL DEFAULT 0,
@@ -145,19 +121,7 @@ class UserStore:
 
     @staticmethod
     def _user(row: sqlite3.Row) -> User:
-        return User(username=row["username"], name=row["name"], role=row["role"], token_version=row["token_version"])
-
-    @staticmethod
-    def _public(row: sqlite3.Row) -> Dict[str, object]:
-        return {
-            "username": row["username"],
-            "name": row["name"],
-            "role": row["role"],
-            "role_label": ROLE_LABELS.get(row["role"], row["role"]),
-            "created_at": row["created_at"],
-            "updated_at": row["updated_at"],
-            "last_login_at": row["last_login_at"],
-        }
+        return User(username=row["username"], name=row["name"], token_version=row["token_version"])
 
     # -- reads
 
@@ -173,18 +137,6 @@ class UserStore:
             row = self._row(conn, username)
         return self._user(row) if row else None
 
-    def list(self) -> List[Dict[str, object]]:
-        with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM users ORDER BY role = 'admin' DESC, username").fetchall()
-        return [self._public(r) for r in rows]
-
-    def public(self, username: str) -> Dict[str, object]:
-        with self._connect() as conn:
-            row = self._row(conn, username)
-        if row is None:
-            raise KeyError(username)
-        return self._public(row)
-
     # -- sign-in
 
     def authenticate(self, username: str, password: str) -> Optional[User]:
@@ -199,15 +151,13 @@ class UserStore:
             conn.execute("UPDATE users SET last_login_at = ? WHERE username = ?", (_now(), row["username"]))
         return self._user(row)
 
-    # -- changes (admin only; the API layer checks the caller)
+    # -- new accounts
 
-    def create(self, username: str, name: str, password: str, role: str) -> User:
+    def create(self, username: str, name: str, password: str) -> User:
         username = (username or "").strip().lower()
         name = (name or "").strip() or username
         if not USERNAME_PATTERN.match(username):
             raise UserError("Usernames are 3–32 characters: lowercase letters, digits, dot, dash or underscore.")
-        if role not in ROLE_LABELS:
-            raise UserError("Choose a role: Administrator or User.")
         _check_password_rules(password)
         salt = secrets.token_bytes(16)
         with self._lock, self._connect() as conn:
@@ -216,68 +166,15 @@ class UserStore:
             now = _now()
             conn.execute(
                 "INSERT INTO users (username, name, role, salt, password_hash, token_version, created_at, updated_at)"
-                " VALUES (?, ?, ?, ?, ?, 0, ?, ?)",
-                (username, name, role, salt, _hash_password(password, salt), now, now),
+                " VALUES (?, ?, 'user', ?, ?, 0, ?, ?)",
+                (username, name, salt, _hash_password(password, salt), now, now),
             )
-        return User(username=username, name=name, role=role)
-
-    def _admins(self, conn: sqlite3.Connection) -> int:
-        return int(conn.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'").fetchone()[0])
-
-    def update(
-        self,
-        username: str,
-        *,
-        new_username: Optional[str] = None,
-        name: Optional[str] = None,
-        role: Optional[str] = None,
-        password: Optional[str] = None,
-    ) -> User:
-        with self._lock, self._connect() as conn:
-            row = self._row(conn, username)
-            if row is None:
-                raise KeyError(username)
-            target = row["username"]
-            if new_username is not None and new_username.strip().lower() != row["username"]:
-                target = new_username.strip().lower()
-                if not USERNAME_PATTERN.match(target):
-                    raise UserError("Usernames are 3–32 characters: lowercase letters, digits, dot, dash or underscore.")
-                if self._row(conn, target) is not None:
-                    raise UserError(f"The username '{target}' is already taken.")
-            new_name = (name.strip() if name is not None else row["name"]) or row["username"]
-            new_role = role if role is not None else row["role"]
-            if new_role not in ROLE_LABELS:
-                raise UserError("Choose a role: Administrator or User.")
-            if row["role"] == "admin" and new_role != "admin" and self._admins(conn) <= 1:
-                raise UserError("There must always be at least one administrator.")
-            salt, pw_hash = row["salt"], row["password_hash"]
-            if password:
-                _check_password_rules(password)
-                salt = secrets.token_bytes(16)
-                pw_hash = _hash_password(password, salt)
-            # A new username, password or role ends the account's existing sessions.
-            changed_login = bool(password) or new_role != row["role"] or target != row["username"]
-            version = row["token_version"] + (1 if changed_login else 0)
-            conn.execute(
-                "UPDATE users SET username = ?, name = ?, role = ?, salt = ?, password_hash = ?, token_version = ?,"
-                " updated_at = ? WHERE username = ?",
-                (target, new_name, new_role, salt, pw_hash, version, _now(), row["username"]),
-            )
-        return User(username=target, name=new_name, role=new_role, token_version=version)
-
-    def delete(self, username: str) -> None:
-        with self._lock, self._connect() as conn:
-            row = self._row(conn, username)
-            if row is None:
-                raise KeyError(username)
-            if row["role"] == "admin" and self._admins(conn) <= 1:
-                raise UserError("You cannot delete the only administrator.")
-            conn.execute("DELETE FROM users WHERE username = ?", (row["username"],))
+        return User(username=username, name=name)
 
     # -- first run
 
-    def ensure_admin(self) -> None:
-        """Create the first administrator when there are no accounts at all."""
+    def ensure_first_account(self) -> None:
+        """Create a first account when there are no accounts at all."""
         if self.count() > 0:
             return
         username = (os.getenv("DEMANDWISE_ADMIN_USERNAME") or "demandwise").strip().lower()
@@ -285,7 +182,7 @@ class UserStore:
         generated = not password
         if generated:
             password = secrets.token_urlsafe(12)
-        self.create(username=username, name=username.capitalize(), password=password, role="admin")
+        self.create(username=username, name=username.capitalize(), password=password)
         if generated:
             pw_file = settings.artifacts_dir / ".demandwise_admin_password"
             try:
@@ -293,7 +190,7 @@ class UserStore:
             except OSError:
                 pass
             logger.warning(
-                "Created the first administrator '%s'. Password: %s (also saved in %s). "
+                "Created the first account '%s'. Password: %s (also saved in %s). "
                 "Sign in with it.",
                 username,
                 password,
@@ -305,7 +202,7 @@ class UserStore:
 def user_store() -> UserStore:
     path = os.getenv("DEMANDWISE_USERS_DB") or str(settings.artifacts_dir / "demandwise_users.db")
     store = UserStore(Path(path))
-    store.ensure_admin()
+    store.ensure_first_account()
     return store
 
 
@@ -369,7 +266,7 @@ def decode_token(token: str) -> User:
     if int(payload.get("exp", 0)) < time.time():
         raise unauthorized
     user = user_store().get(str(payload.get("sub", "")))
-    # The account must still exist and not have had its password or role changed since.
+    # The account must still exist and not have had its password changed since.
     if user is None or user.token_version != payload.get("ver"):
         raise unauthorized
     return user

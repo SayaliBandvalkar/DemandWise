@@ -85,7 +85,7 @@ Every API call except `/health` and `/auth/*` needs a signed-in user. There are 
 
 - **Create account.** Anyone can create an account from the login page (**Create account**) and use every planning page straight away.
 - **First account.** The first time the backend starts with no accounts, it creates the account `demandwise`. It takes the password from `DEMANDWISE_ADMIN_PASSWORD`. If that is not set, it generates a random password and saves it in `artifacts/.demandwise_admin_password`.
-- **No admin panel.** The website has no page for adding, editing or deleting other people's accounts.
+- **Every account is the same.** There are no roles: every signed-in account can use every page. There is no admin panel.
 - **Storage.** Accounts are kept in `artifacts/demandwise_users.db` (SQLite; set `DEMANDWISE_USERS_DB` to move it). Passwords are stored only as salted PBKDF2-SHA256 hashes.
 - `DEMANDWISE_SECRET_KEY`: the key that signs sign-in tokens. If it is not set, a random key is created in `artifacts/.demandwise_secret`.
 

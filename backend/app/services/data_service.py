@@ -21,7 +21,7 @@ class UserAwareAuditLogger(AuditLogger):
     def log_event(self, event_type, action, details, status="SUCCESS", actor=None) -> AuditRecord:  # type: ignore[override]
         if actor is None:
             user = current_user.get()
-            actor = f"{user.username} ({user.role_label})" if user else "DemandWise_Engine"
+            actor = user.username if user else "DemandWise_Engine"
         return super().log_event(event_type, action, details, status=status, actor=actor)
 
 

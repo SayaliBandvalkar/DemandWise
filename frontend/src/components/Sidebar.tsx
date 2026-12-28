@@ -202,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, open =
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-[13px] text-nav-fg truncate">{user.name}</div>
-            <div className="text-[11px] text-nav-muted truncate">{user.role_label}</div>
+            <div className="text-[11px] text-nav-muted truncate">@{user.username}</div>
           </div>
           <button
             onClick={signOut}
