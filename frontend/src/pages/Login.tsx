@@ -1,19 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Check,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  LogIn,
-  Megaphone,
-  ShieldCheck,
-  User,
-  UserPlus,
-  Wrench,
-} from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, Lock, LogIn, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
-import { api, SiteSettings } from '../api/client';
 import { Logo } from '../components/Logo';
 
 const INPUT =
@@ -23,19 +10,11 @@ const FIELD_ICON = 'pointer-events-none absolute left-3.5 top-1/2 mt-[3px] -tran
 const MIN_PASSWORD = 8;
 const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 
-type Mode = 'signin' | 'signup' | 'admin';
-/** The admin sign-in's own address. It is not linked from anywhere. */
-export const ADMIN_PATH = /^\/admin\/?$/;
-export const onAdminPath = () => ADMIN_PATH.test(window.location.pathname);
+type Mode = 'signin' | 'signup';
 
-export const Login: React.FC<{
-  onAdminSignedIn?: () => void;
-  /** Called when leaving /admin for the normal sign-in. */
-  onLeaveAdmin?: () => void;
-}> = ({ onAdminSignedIn, onLeaveAdmin }) => {
-  const { user: signedIn, signIn, signUp, notice } = useAuth();
-  // The admin sign-in has no link anywhere: it opens only at its own address, /admin.
-  const [mode, setMode] = useState<Mode>(() => (onAdminPath() ? 'admin' : 'signin'));
+export const Login: React.FC = () => {
+  const { signIn, signUp, notice } = useAuth();
+  const [mode, setMode] = useState<Mode>('signin');
   const [username, setUsername] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -44,7 +23,6 @@ export const Login: React.FC<{
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [site, setSite] = useState<SiteSettings | null>(null);
   // Paint the whole window green while this page shows, so pulling past the edges on a phone never shows cream.
   useEffect(() => {
     const root = document.documentElement;
@@ -54,16 +32,8 @@ export const Login: React.FC<{
       root.style.backgroundColor = before;
     };
   }, []);
-  useEffect(() => {
-    api
-      .getSiteInfo()
-      .then(setSite)
-      .catch(() => undefined);
-  }, []);
-  const signupOpen = !site || (site.allow_signup && !site.maintenance);
 
-  const isSignUp = mode === 'signup' && signupOpen;
-  const isAdmin = mode === 'admin';
+  const isSignUp = mode === 'signup';
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -100,21 +70,13 @@ export const Login: React.FC<{
     setBusy(true);
     try {
       if (isSignUp) await signUp(username, name.trim(), password);
-      else if (isAdmin) {
-        onAdminSignedIn?.();
-        await signIn(username, password, true);
-      } else await signIn(username, password);
+      else await signIn(username, password);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (/fetch|network|API Error \[50[234]\]/i.test(msg) && !/maintenance/i.test(msg)) setError('Cannot reach the DemandWise server. Is the backend running?');
+      if (/fetch|network|API Error \[50[234]\]/i.test(msg))
+        setError('Cannot reach the DemandWise server. Is the backend running?');
       else if (!isSignUp && /wrong username or password/i.test(msg)) {
-        setError(
-          isAdmin
-            ? 'Wrong admin username or password.'
-            : signupOpen
-              ? 'Wrong username or password. New here? Create an account below.'
-              : 'Wrong username or password.',
-        );
+        setError('Wrong username or password. New here? Create an account below.');
       } else setError(msg.replace(/^API Error \[\d+\]:\s*/, ''));
     } finally {
       setBusy(false);
@@ -123,7 +85,6 @@ export const Login: React.FC<{
 
   return (
     <div className="min-h-screen bg-nav flex">
-
       <main className="flex-1 relative overflow-hidden flex items-center justify-center p-4 sm:p-8">
         {/* soft solid shapes behind the card (no gradients) */}
         <span
@@ -157,74 +118,36 @@ export const Login: React.FC<{
               submit();
             }}
           >
-            {isAdmin ? (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-nav text-nav-fg">
-                <span className="w-9 h-9 rounded-lg bg-nav-accent text-nav flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-[18px] h-[18px]" />
-                </span>
-                <span className="text-sm">
-                  <span className="block font-semibold">Admin sign-in</span>
-                  <span className="block text-xs text-nav-muted">For administrators only</span>
-                </span>
-              </div>
-            ) : !signupOpen ? null : (
-              /* Sign in / Create account switch */
-              <div role="tablist" className="relative grid grid-cols-2 p-1 rounded-xl bg-surface-2 border border-line">
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg btn-gloss transition-transform duration-300 ease-out ${
-                    isSignUp ? 'translate-x-full' : 'translate-x-0'
+            {/* Sign in / Create account switch */}
+            <div role="tablist" className="relative grid grid-cols-2 p-1 rounded-xl bg-surface-2 border border-line">
+              <span
+                aria-hidden="true"
+                className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg btn-gloss transition-transform duration-300 ease-out ${
+                  isSignUp ? 'translate-x-full' : 'translate-x-0'
+                }`}
+              />
+              {(['signin', 'signup'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => switchMode(m)}
+                  className={`relative z-10 py-2 rounded-lg text-sm font-medium transition-colors duration-300 ${
+                    mode === m ? 'text-white' : 'text-fg-soft hover:text-fg'
                   }`}
-                />
-                {(['signin', 'signup'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === m}
-                    onClick={() => switchMode(m)}
-                    className={`relative z-10 py-2 rounded-lg text-sm font-medium transition-colors duration-300 ${
-                      mode === m ? 'text-white' : 'text-fg-soft hover:text-fg'
-                    }`}
-                  >
-                    {m === 'signin' ? 'Sign in' : 'Create account'}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div key={mode} className="rise-in">
-              <h1 className="text-2xl text-fg">
-                {isSignUp ? 'Create your account' : isAdmin ? 'Admin panel' : 'Welcome back'}
-              </h1>
-              <p className="text-sm text-muted mt-1">
-                {isSignUp
-                  ? 'Pick a username and password to start planning.'
-                  : isAdmin
-                    ? 'Manage the people who can sign in. Only administrator accounts get in here.'
-                    : 'Demand forecasting and stock planning'}
-              </p>
+                >
+                  {m === 'signin' ? 'Sign in' : 'Create account'}
+                </button>
+              ))}
             </div>
 
-            {site?.maintenance && !isAdmin && (
-              <div className="p-3 rounded-lg text-sm border bg-amber-500/10 border-amber-500/30 text-amber-600 flex gap-2">
-                <Wrench className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>DemandWise is down for maintenance. Only administrators can sign in right now.</span>
-              </div>
-            )}
-            {site?.announcement && (
-              <div className="p-3 rounded-lg text-sm bg-nav text-nav-fg flex gap-2">
-                <Megaphone className="w-4 h-4 shrink-0 mt-0.5 text-nav-accent" />
-                <span>{site.announcement}</span>
-              </div>
-            )}
-
-            {isAdmin && signedIn && signedIn.role !== 'admin' && !error && (
-              <div className="p-3 rounded-lg text-sm border bg-amber-500/10 border-amber-500/30 text-amber-600">
-                You are signed in as <b>{signedIn.username}</b>, which is not an administrator account. Sign in with an
-                administrator account to open the admin panel.
-              </div>
-            )}
+            <div key={mode} className="rise-in">
+              <h1 className="text-2xl text-fg">{isSignUp ? 'Create your account' : 'Welcome back'}</h1>
+              <p className="text-sm text-muted mt-1">
+                {isSignUp ? 'Pick a username and password to start planning.' : 'Demand forecasting and stock planning'}
+              </p>
+            </div>
 
             {(notice || error) && (
               <div
@@ -333,12 +256,10 @@ export const Login: React.FC<{
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : isSignUp ? (
                 <UserPlus className="w-4 h-4" />
-              ) : isAdmin ? (
-                <ShieldCheck className="w-4 h-4" />
               ) : (
                 <LogIn className="w-4 h-4" />
               )}
-              {isSignUp ? 'Create account' : isAdmin ? 'Sign in as admin' : 'Sign in'}
+              {isSignUp ? 'Create account' : 'Sign in'}
             </button>
 
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-subtle">
@@ -348,19 +269,7 @@ export const Login: React.FC<{
           </form>
 
           <p className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-xs text-nav-muted">
-            {isAdmin ? (
-              <button
-                type="button"
-                onClick={() => {
-                  window.history.replaceState(null, '', '/');
-                  switchMode('signin');
-                  onLeaveAdmin?.();
-                }}
-                className="text-nav-accent font-medium hover:underline"
-              >
-                ← Back to normal sign-in
-              </button>
-            ) : isSignUp ? (
+            {isSignUp ? (
               <>
                 Already have an account?{' '}
                 <button
@@ -373,20 +282,14 @@ export const Login: React.FC<{
               </>
             ) : (
               <>
-                {signupOpen ? (
-                  <>
-                    New to DemandWise?{' '}
-                    <button
-                      type="button"
-                      onClick={() => switchMode('signup')}
-                      className="text-nav-accent font-medium hover:underline"
-                    >
-                      Create an account
-                    </button>
-                  </>
-                ) : (
-                  'New accounts are added by the administrator.'
-                )}
+                New to DemandWise?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('signup')}
+                  className="text-nav-accent font-medium hover:underline"
+                >
+                  Create an account
+                </button>
               </>
             )}
           </p>

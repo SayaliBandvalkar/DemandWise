@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { Logo } from './Logo';
 import { useAuth } from '../auth/AuthContext';
-import { canSeePage } from '../auth/access';
 import {
   Activity,
   Database,
@@ -14,7 +13,6 @@ import {
   ShieldAlert,
   FileCheck2,
   LogOut,
-  ShieldCheck,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -28,8 +26,7 @@ export type NavTab =
   | 'inventory'
   | 'evaluation'
   | 'monitoring'
-  | 'audit'
-  | 'users';
+  | 'audit';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -72,18 +69,9 @@ const navGroups: { heading: string; items: { id: NavTab; label: string; icon: Lu
       { id: 'audit', label: 'Audit Trail', icon: FileCheck2 },
     ],
   },
-  {
-    // Administrators only: hidden from everyone else by canSeePage.
-    heading: 'Admin',
-    items: [{ id: 'users', label: 'Admin panel', icon: ShieldCheck }],
-  },
 ];
 
 /** The section and icon of a page, for the header. */
-/** Every planning page (everything but the admin console), for the console's Website menu. */
-export const planningPages = (): { id: NavTab; label: string; icon: LucideIcon }[] =>
-  navGroups.flatMap((g) => g.items).filter((i) => i.id !== 'users');
-
 export function navInfo(tab: NavTab): { group: string; icon: LucideIcon } | null {
   for (const g of navGroups) {
     const item = g.items.find((i) => i.id === tab);
@@ -96,10 +84,6 @@ const HEALTH_POLL_MS = 30_000;
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, open = false, onClose }) => {
   const { user, signOut } = useAuth();
-  // Only the pages this user can open (the Admin group is for administrators).
-  const visibleGroups = navGroups
-    .map((g) => ({ ...g, items: g.items.filter((i) => canSeePage(user, i.id)) }))
-    .filter((g) => g.items.length > 0);
   const [backend, setBackend] = useState<{ state: 'checking' | 'up' | 'down'; version?: string }>({ state: 'checking' });
 
   useEffect(() => {
@@ -168,7 +152,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, open =
 
         {/* Navigation */}
         <nav className="px-3 py-5 space-y-5" aria-label="Main">
-          {visibleGroups.map((group) => (
+          {navGroups.map((group) => (
             <div key={group.heading}>
               <div className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-nav-muted/70">{group.heading}</div>
               <div className="space-y-0.5">

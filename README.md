@@ -83,11 +83,10 @@ npm run dev
 
 Every API call except `/health` and `/auth/*` needs a signed-in user. There are no shared demo accounts: each person signs in with their own username and password.
 
-- **Create account.** Anyone can create an account from the login page (**Create account**). New accounts always get the ordinary **User** role and appear straight away on the administrator's Users page.
-
-- **First administrator.** The first time the backend starts, it creates the administrator `demandwise`. It takes the password from `DEMANDWISE_ADMIN_PASSWORD`. If that is not set, it generates a random password and saves it in `artifacts/.demandwise_admin_password`. Sign in, then change the password from the Users page and delete that file.
-- **Users page (administrators only).** Add, edit and delete accounts, reset passwords, and choose each account's role: **Administrator** or **User**. Users can use every planning page. Only administrators see the Users page; the `/users` API answers 404 to everyone else.
-- **Storage.** Accounts are kept in `artifacts/demandwise_users.db` (SQLite; set `DEMANDWISE_USERS_DB` to move it). Passwords are stored only as salted PBKDF2-SHA256 hashes. A new password or role signs that person out everywhere, and deleting an account ends its sessions at once.
+- **Create account.** Anyone can create an account from the login page (**Create account**) and use every planning page straight away.
+- **First account.** The first time the backend starts with no accounts, it creates the account `demandwise`. It takes the password from `DEMANDWISE_ADMIN_PASSWORD`. If that is not set, it generates a random password and saves it in `artifacts/.demandwise_admin_password`.
+- **No admin panel.** The website has no page for adding, editing or deleting other people's accounts.
+- **Storage.** Accounts are kept in `artifacts/demandwise_users.db` (SQLite; set `DEMANDWISE_USERS_DB` to move it). Passwords are stored only as salted PBKDF2-SHA256 hashes.
 - `DEMANDWISE_SECRET_KEY`: the key that signs sign-in tokens. If it is not set, a random key is created in `artifacts/.demandwise_secret`.
 
 The user database, the admin password file and the signing key are all git-ignored.

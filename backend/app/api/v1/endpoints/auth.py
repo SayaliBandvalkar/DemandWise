@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from backend.app.core.security import (
-    MAINTENANCE_MESSAGE,
     User,
     UserError,
     authenticate,
@@ -48,21 +47,6 @@ class LoginResponse(BaseModel):
     user: UserResponse
 
 
-class SiteInfo(BaseModel):
-    allow_signup: bool
-    maintenance: bool
-    announcement: str
-
-
-@router.get("/site", response_model=SiteInfo)
-def site_info():
-    """Public site switches: shown on the sign-in page and in the banner on every page."""
-    s = user_store().settings()
-    return SiteInfo(
-        allow_signup=bool(s["allow_signup"]), maintenance=bool(s["maintenance"]), announcement=str(s["announcement"])
-    )
-
-
 @router.post("/login", response_model=LoginResponse)
 def login(req: LoginRequest):
     """Exchange a username and password for a bearer token."""
@@ -76,8 +60,6 @@ def login(req: LoginRequest):
             actor="anonymous",
         )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wrong username or password.")
-    if user.role != "admin" and user_store().settings().get("maintenance"):
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=MAINTENANCE_MESSAGE)
 
     token, expires_at = create_token(user)
     current_user.set(user)
@@ -94,17 +76,8 @@ def register(req: RegisterRequest):
     """Create your own account and sign in.
 
     New accounts always get the ordinary User role, so signing up can never make
-    someone an administrator. They appear on the admin's Users page, where they
-    can be edited or deleted.
+    someone an administrator.
     """
-    site = user_store().settings()
-    if site.get("maintenance"):
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=MAINTENANCE_MESSAGE)
-    if not site.get("allow_signup"):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="New accounts are turned off. Ask the administrator to add you.",
-        )
     try:
         user = user_store().create(username=req.username, name=req.name, password=req.password, role="user")
     except UserError as err:

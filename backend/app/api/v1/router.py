@@ -8,7 +8,6 @@ from backend.app.core.config import settings
 from backend.app.core.security import get_current_user
 
 from backend.app.api.v1.endpoints import (
-    admin,
     auth,
     datasets,
     evaluations,
@@ -18,14 +17,12 @@ from backend.app.api.v1.endpoints import (
     monitoring,
     reconciliation,
     uncertainty,
-    users,
     workflow,
 )
 
 api_router = APIRouter()
 
-# Sign-in is public; every other route needs a signed-in user. The users routes are
-# for administrators only (require_admin, which answers 404 to everyone else).
+# Sign-in is public; every other route needs a signed-in user.
 signed_in = [Depends(get_current_user)]
 
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
@@ -39,8 +36,6 @@ api_router.include_router(inventory.router, prefix="/inventory", tags=["Inventor
 api_router.include_router(evaluations.router, prefix="/evaluations", tags=["Model Evaluation & Benchmarks"], dependencies=signed_in)
 api_router.include_router(monitoring.router, prefix="/monitoring", tags=["Monitoring, Drift & Audit"], dependencies=signed_in)
 api_router.include_router(workflow.router, prefix="/workflow", tags=["Planning Workflow"], dependencies=signed_in)
-api_router.include_router(users.router, prefix="/users", tags=["Users (admin only)"])
-api_router.include_router(admin.router, prefix="/admin", tags=["Admin panel (admin only)"])
 
 
 @api_router.get("/health", tags=["System"])

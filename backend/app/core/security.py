@@ -1,4 +1,4 @@
-"""Authentication, the user store and admin-only access for the DemandWise API.
+"""Authentication and the user store for the DemandWise API.
 
 Design (standard library only, no extra dependencies):
 
@@ -88,14 +88,6 @@ class User:
         }
 
 
-# Site-wide switches and their defaults.
-SITE_DEFAULTS: Dict[str, object] = {
-    "allow_signup": True,  # anyone may create an account on the sign-in page
-    "maintenance": False,  # only administrators may sign in and use the API
-    "announcement": "",  # a message shown to everyone at the top of every page
-}
-MAINTENANCE_MESSAGE = "DemandWise is down for maintenance. Please try again later."
-
 current_user: ContextVar[Optional[User]] = ContextVar("demandwise_current_user", default=None)
 
 
@@ -145,8 +137,6 @@ class UserStore:
                 )
                 """
             )
-            # Site-wide switches the administrator controls (key -> JSON value).
-            conn.execute("CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -284,47 +274,6 @@ class UserStore:
                 raise UserError("You cannot delete the only administrator.")
             conn.execute("DELETE FROM users WHERE username = ?", (row["username"],))
 
-    # -- site settings and sessions (admin only; the API layer checks the caller)
-
-    def settings(self) -> Dict[str, object]:
-        values: Dict[str, object] = dict(SITE_DEFAULTS)
-        with self._connect() as conn:
-            for row in conn.execute("SELECT key, value FROM site_settings"):
-                if row["key"] in SITE_DEFAULTS:
-                    try:
-                        values[row["key"]] = json.loads(row["value"])
-                    except ValueError:
-                        pass
-        return values
-
-    def update_settings(self, **changes: object) -> Dict[str, object]:
-        unknown = set(changes) - set(SITE_DEFAULTS)
-        if unknown:
-            raise UserError(f"Unknown setting: {', '.join(sorted(unknown))}.")
-        with self._lock, self._connect() as conn:
-            for key, value in changes.items():
-                conn.execute(
-                    "INSERT INTO site_settings (key, value) VALUES (?, ?)"
-                    " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    (key, json.dumps(value)),
-                )
-        return self.settings()
-
-    def sign_out(self, username: Optional[str] = None, *, keep: Optional[str] = None) -> int:
-        """End sessions by bumping token_version: one account, or everyone except ``keep``."""
-        with self._lock, self._connect() as conn:
-            if username is not None:
-                cur = conn.execute(
-                    "UPDATE users SET token_version = token_version + 1 WHERE username = ?",
-                    (username.strip().lower(),),
-                )
-            else:
-                cur = conn.execute(
-                    "UPDATE users SET token_version = token_version + 1 WHERE username != ?",
-                    ((keep or "").strip().lower(),),
-                )
-            return int(cur.rowcount)
-
     # -- first run
 
     def ensure_admin(self) -> None:
@@ -345,7 +294,7 @@ class UserStore:
                 pass
             logger.warning(
                 "Created the first administrator '%s'. Password: %s (also saved in %s). "
-                "Sign in and change it in the Users page.",
+                "Sign in with it.",
                 username,
                 password,
                 pw_file,
@@ -440,18 +389,5 @@ async def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] =
             headers={"WWW-Authenticate": "Bearer"},
         )
     user = decode_token(credentials.credentials)
-    if user.role != "admin" and user_store().settings().get("maintenance"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=MAINTENANCE_MESSAGE,
-            headers={"WWW-Authenticate": "Bearer"},
-        )
     current_user.set(user)
-    return user
-
-
-async def require_admin(user: User = Depends(get_current_user)) -> User:
-    """Admin-only routes answer 404 to everyone else, so they stay invisible."""
-    if not user.can("users:manage"):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     return user
