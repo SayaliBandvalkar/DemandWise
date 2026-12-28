@@ -8,7 +8,7 @@ interface AuthState {
   /** Why the user was signed out, shown on the sign-in page. */
   notice: string | null;
   /** Sign in. With adminOnly, refuse any account that is not an administrator. */
-  signIn: (username: string, password: string, adminOnly?: boolean) => Promise<void>;
+  signIn: (username: string, password: string, adminOnly?: boolean) => Promise<SessionUser>;
   /** Create your own account (ordinary User role) and sign in. */
   signUp: (username: string, name: string, password: string) => Promise<void>;
   signOut: () => void;
@@ -61,10 +61,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setNotice(null);
       setUser(res.user);
       toast(
-        adminOnly
-          ? `Welcome, ${res.user.name.split(' ')[0]}! You are in the admin panel.`
+        res.user.role === 'admin'
+          ? `Welcome, ${res.user.name.split(' ')[0]}! You are in the admin console.`
           : `Welcome, ${res.user.name.split(' ')[0]}! You are signed in.`,
       );
+      return res.user;
     },
     [toast],
   );

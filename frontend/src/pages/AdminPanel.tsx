@@ -26,6 +26,7 @@ import { ErrorBanner, LoadingBlock, errorMessage } from '../components/Status';
 import { useToast } from '../components/Toast';
 import { useCountUp } from '../components/useCountUp';
 import { UserAdmin } from './UserAdmin';
+import { planningPages, type NavTab } from '../components/Sidebar';
 
 type Section = 'dashboard' | 'users' | 'controls' | 'activity';
 
@@ -495,9 +496,9 @@ const ActivitySection: React.FC = () => {
 
 /**
  * The admin console: a screen of its own, with only admin sections in its sidebar.
- * `onExit` returns to the planning app.
+ * `onExit` opens a planning page (the overview when none is given).
  */
-export const AdminConsole: React.FC<{ onExit: () => void }> = ({ onExit }) => {
+export const AdminConsole: React.FC<{ onExit: (tab?: NavTab) => void }> = ({ onExit }) => {
   const { user, signOut } = useAuth();
   const [section, setSection] = useState<Section>('dashboard');
   const [data, setData] = useState<AdminOverview | null>(null);
@@ -565,11 +566,28 @@ export const AdminConsole: React.FC<{ onExit: () => void }> = ({ onExit }) => {
               );
             })}
           </nav>
+
+          {/* Administrators can open every page of the website from here */}
+          <div className="px-6 pt-6 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-nav-muted/70">
+            Website
+          </div>
+          <nav className="px-3 space-y-0.5" aria-label="Website pages">
+            {planningPages().map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => onExit(id)}
+                className="group w-full flex items-center gap-3 px-3 py-1 rounded-xl text-[13px] text-nav-fg/70 hover:text-nav-fg hover:bg-nav-fg/[0.06] hover:translate-x-0.5 transition-all"
+              >
+                <Icon className="w-[15px] h-[15px] text-nav-muted group-hover:text-nav-fg" />
+                {label}
+              </button>
+            ))}
+          </nav>
         </div>
 
         <div className="relative p-3 space-y-2">
           <button
-            onClick={onExit}
+            onClick={() => onExit()}
             className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-nav-fg/15 text-[13px] text-nav-fg/85 hover:text-nav-fg hover:bg-nav-fg/[0.06]"
           >
             Open the planning app <ArrowRight className="w-4 h-4" />
@@ -603,7 +621,7 @@ export const AdminConsole: React.FC<{ onExit: () => void }> = ({ onExit }) => {
             <Logo size={26} variant="onDark" />
             <div className="flex items-center gap-1">
               <button
-                onClick={onExit}
+                onClick={() => onExit()}
                 className="p-2 rounded-md text-nav-muted hover:text-nav-fg"
                 aria-label="Open the planning app"
               >

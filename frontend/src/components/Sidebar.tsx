@@ -80,6 +80,10 @@ const navGroups: { heading: string; items: { id: NavTab; label: string; icon: Lu
 ];
 
 /** The section and icon of a page, for the header. */
+/** Every planning page (everything but the admin console), for the console's Website menu. */
+export const planningPages = (): { id: NavTab; label: string; icon: LucideIcon }[] =>
+  navGroups.flatMap((g) => g.items).filter((i) => i.id !== 'users');
+
 export function navInfo(tab: NavTab): { group: string; icon: LucideIcon } | null {
   for (const g of navGroups) {
     const item = g.items.find((i) => i.id === tab);

@@ -126,6 +126,18 @@ const Shell: React.FC = () => {
   const [requestedTab, setActiveTab] = useState<NavTab>(() => (onAdminPath() ? 'users' : 'overview'));
   const [navOpen, setNavOpen] = useState(false);
 
+  // An administrator who signs in (or comes back signed in) goes straight to the admin console.
+  const [seenUser, setSeenUser] = useState<string | null>(null);
+  const userKey = user ? user.username : null;
+  if (userKey !== seenUser) {
+    setSeenUser(userKey);
+    if (user?.role === 'admin') {
+      setActiveTab('users');
+      setAdminPath(true);
+      if (window.location.pathname !== '/admin') window.history.replaceState(null, '', '/admin');
+    }
+  }
+
   // Signed out, or signed in with an ordinary account at /admin: show the sign-in page.
   if (!user || (adminPath && user.role !== 'admin')) {
     return <Login onAdminSignedIn={() => setActiveTab('users')} onLeaveAdmin={() => setAdminPath(false)} />;
@@ -145,7 +157,7 @@ const Shell: React.FC = () => {
   };
 
   // Administrators get a console of their own, with no planning pages in its sidebar.
-  if (activeTab === 'users') return <AdminConsole onExit={() => selectTab('overview')} />;
+  if (activeTab === 'users') return <AdminConsole onExit={(tab) => selectTab(tab ?? 'overview')} />;
 
   const currentMeta = tabMetadata[activeTab];
 
