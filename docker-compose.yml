@@ -14,6 +14,11 @@ services:
       - SERVE_FRONTEND=true
       - DEBUG=false
       - CORS_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+      # Optional; set them in a .env file next to this one (never commit it).
+      # Without a key, one is made once and kept in the mounted artifacts folder.
+      - DEMANDWISE_SECRET_KEY=${DEMANDWISE_SECRET_KEY:-}
+      - DEMANDWISE_ADMIN_PASSWORD=${DEMANDWISE_ADMIN_PASSWORD:-}
+      - DEMANDWISE_ALLOW_SIGNUP=${DEMANDWISE_ALLOW_SIGNUP:-false}
     volumes:
       - ./artifacts:/app/artifacts
       - ./data:/app/data

@@ -9,11 +9,13 @@
 
 ## Abstract
 Accurate multi-echelon demand forecasting in retail enterprises is fundamentally challenged by hierarchical aggregation inconsistencies, intermittent demand patterns, and uncalibrated prediction intervals. When demand forecasts are produced independently at different levels of an organization (e.g., SKU, store, regional, and national totals), the mathematical sum of lower-level forecasts rarely reconciles with aggregate predictions, creating operational confusion and suboptimal replenishment. This dissertation presents **DemandWise**, an end-to-end framework that unifies:
-1. Structural summing matrix representations ($y_t = S b_t$) across a 59-series retail hierarchy.
+1. Structural summing matrix representations ($y_t = S b_t$) across a 77-series retail hierarchy (60 bottom-level SKU-store series).
 2. Intermittent demand estimation via Syntetos-Boylan Approximated (SBA) Croston methods alongside gradient-boosted autoregressive models.
-3. Optimal forecast reconciliation (Bottom-Up, Top-Down proportions, and Minimum Trace Shrinkage) that reduces coherence error to exactly zero while improving top-level WAPE from 15.50% to 14.83%.
-4. Split Conformal Prediction for calibrated uncertainty quantification, achieving 95.5% empirical coverage against nominal 95.0% targets, overcoming severe residual bootstrap undercoverage (61.7%).
-5. An operational discrete-event inventory simulator demonstrating that uncertainty-aware safety stock sizing dynamically reduces holding costs by over 50% under stress-test demand volatility without sacrificing customer service levels.
+3. Forecast reconciliation (Bottom-Up, Top-Down proportions, and Minimum Trace Shrinkage) that reduces the coherence error from 28.14 units to exactly zero; Bottom-Up also improves top-level WAPE from 6.30% to 5.97%.
+4. Split Conformal Prediction for calibrated uncertainty quantification, achieving 92.9% empirical coverage against a nominal 95% target, where residual bootstrap intervals cover only 37.7%.
+5. A discrete-event inventory simulator comparing baseline, forecast-driven and uncertainty-aware $(s, S)$ policies on fill rate and total cost, including a stress test with demand spikes and zero-inflation.
+
+*(Figures from `artifacts/experiments/benchmark_results.json`; see `docs/evaluation_report.md`. Re-check them if the benchmark is re-run.)*
 
 ---
 

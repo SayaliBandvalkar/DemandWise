@@ -11,25 +11,32 @@ Synthetic data generation is used to provide:
 ---
 
 ## 2. Hierarchy Structure
-The hierarchy follows standard retail operational tiers:
+
+The sample file `data/sample/retail_hierarchy.csv` holds 180 days (2025-07-01 to 2025-12-27) of daily sales: 10,800 rows.
 
 ```
-                  [Total Demand]
-                    /        \
-           [Region_A]        [Region_B]
-            /      \          /      \
-      [Store_01] [Store_02] [Store_03] [Store_04]
-          |          |          |          |
-   [Categories: Beverages, Dairy, Bakery, Snacks]
-          |          |          |          |
-   [SKU_001 to SKU_012 at each Store (48 series)]
+                         [Total]
+                            |
+   +-----------+------------+------------+-----------+
+ [North]    [South]      [East]       [West]    [Central]      5 regions
+   |           |            |            |           |
+ [ST001]    [ST002]      [ST003]      [ST004]    [ST005]       5 stores (one per region)
+   |           |            |            |           |
+   12 SKUs at every store: SKU0001 ... SKU0012                 60 bottom series
+   (two per category: Beverages, Dairy, Grocery,
+    Household, Personal Care, Snacks)
 ```
 
-- **Level 0 (Total):** 1 series (Sum of all sales across all stores and SKUs).
-- **Level 1 (Region):** 2 series (`Region_A`, `Region_B`).
-- **Level 2 (Store):** 4 series (`Store_01`, `Store_02`, `Store_03`, `Store_04`).
-- **Level 3 (Category):** 4 series (`Beverages`, `Dairy`, `Bakery`, `Snacks`).
-- **Level 4 (Bottom - SKU x Store):** 48 individual product-location time series.
+| Level | Series |
+| :--- | ---: |
+| Total | 1 |
+| Region | 5 |
+| Category (across all stores) | 6 |
+| Store | 5 |
+| Bottom (SKU × store) | 60 |
+| **All series (m)** | **77** |
+
+The summing matrix is $S \in \{0, 1\}^{77 \times 60}$. An uploaded dataset may have any number of SKUs, stores, categories and regions; the hierarchy is built from the data.
 
 ---
 
@@ -37,18 +44,20 @@ The hierarchy follows standard retail operational tiers:
 
 | Column Name | Data Type | Mandatory | Description / Constraints | Example |
 | :--- | :--- | :--- | :--- | :--- |
-| `date` | Date (`YYYY-MM-DD`) | Yes | Calendar date of transaction or observation. | `2023-01-15` |
-| `sku_id` | String | Yes | Unique identifier of the stock-keeping unit. | `SKU_003` |
-| `category` | String | Yes | Merchandise category to which the SKU belongs. | `Beverages` |
-| `store_id` | String | Yes | Retail store location identifier. | `Store_01` |
-| `region` | String | Yes | Geographic operating zone of the store. | `Region_A` |
-| `units_sold` | Float / Int | Yes | Quantity of units demanded/sold ($\ge 0$). | `18.0` |
-| `unit_price` | Float | Yes | Selling price per unit in USD ($> 0$). | `12.50` |
-| `unit_cost` | Float | Yes | Procurement / wholesale cost per unit in USD ($> 0$). | `7.25` |
-| `inventory_on_hand` | Float | No | Physical stock available at start of business day. | `85.0` |
-| `lead_time_days` | Integer | No | Supplier replenishment lead time in days ($[1, 30]$). | `5` |
-| `is_promotion` | Binary (0/1) | No | Active discount campaign or flyer promotion indicator. | `1` |
-| `is_holiday` | Binary (0/1) | No | Major calendar holiday or holiday-eve indicator. | `0` |
+| `date` | Date (`YYYY-MM-DD`) | Yes | Calendar date of the sales. | `2025-07-01` |
+| `sku_id` | String | Yes | Product identifier. | `SKU0001` |
+| `category` | String | Yes | Category of the product. | `Grocery` |
+| `store_id` | String | Yes | Store identifier. | `ST001` |
+| `region` | String | Yes | Region of the store. | `North` |
+| `units_sold` | Number | Yes | Units sold that day ($\ge 0$). | `9` |
+| `unit_price` | Number | Yes | Selling price per unit in ₹ ($> 0$). | `129.35` |
+| `unit_cost` | Number | Yes | Cost per unit in ₹ ($> 0$). | `99.62` |
+| `inventory_on_hand` | Number | No | Stock at the start of the day. | `85` |
+| `lead_time_days` | Integer | No | Supplier lead time in days. | `5` |
+| `is_promotion` | 0/1 | No | A promotion was running. | `1` |
+| `is_holiday` | 0/1 | No | Holiday or holiday eve. | `0` |
+
+The sample file contains only the eight mandatory columns. Each row must be unique for (`date`, `sku_id`, `store_id`).
 
 ---
 

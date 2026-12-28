@@ -90,6 +90,8 @@ export const api = {
       body: JSON.stringify({ username, name, password }),
     }),
   me: () => fetchJson<SessionUser>('/auth/me'),
+  /** Public: whether this site lets visitors create their own account. */
+  signInOptions: () => fetchJson<{ sign_up: boolean }>('/auth/options'),
   // Planning workflow
   getWorkflowStatus: () => fetchJson<{ steps: WorkflowStep[]; completed: number; since: string | null }>('/workflow/status'),
   recordDecision: (payload: DecisionPayload) =>

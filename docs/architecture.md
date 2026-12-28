@@ -58,12 +58,21 @@ DemandWise is designed around a modular, decoupled architecture where each stage
          |                                                     |
          v                                                     v
 +-------------------------------+             +-------------------------------+
-|  Streamlit Enterprise UI      |             |   MLOps & Compliance          |
-|  - 10 Analytic Modules        |             |  - SQLite Audit Logger        |
-|  - Plotly Interactive Visuals |             |  - PSI Data Drift Detector    |
-|  - Scenario Tuning Sliders    |             |  - Tracking Signal Alerts     |
-+-------------------------------+             +-------------------------------+
+|  FastAPI REST API (/api/v1)   |             |   MLOps & Compliance          |
+|  - Sign-in (bearer tokens)    |             |  - SQLite Audit Logger        |
+|  - Service layer per domain   |             |  - PSI Data Drift Detector    |
++---------------+---------------+             |  - Tracking Signal Alerts     |
+                |                             +-------------------------------+
+                v
++-------------------------------+
+|  React Website (Vite + TS)    |
+|  - 9 pages + sign-in          |
+|  - Recharts interactive charts|
+|  - Planning workflow tracker  |
++-------------------------------+
 ```
+
+In production one service serves both the API and the built website (see [DEPLOYMENT.md](../DEPLOYMENT.md)).
 
 ---
 
@@ -95,5 +104,14 @@ DemandWise is designed around a modular, decoupled architecture where each stage
 - Records stockouts as lost sales with margin penalties, computing fill rates and total relevant inventory cost ($TC = \text{Holding} + \text{Stockout} + \text{Ordering}$).
 
 ### 2.6 Governance & Audit Trail (`demandwise.governance.audit`)
-- Local SQLite database storing SHA-256 hashed event records.
-- Ensures auditability for corporate model governance and regulatory compliance.
+- Local SQLite database storing SHA-256 hashed event records, each chained to the previous record's hash, so any edit breaks the chain (`/api/v1/monitoring/audit/verify` re-checks it).
+- Every record names the signed-in user who caused it.
+
+### 2.7 API & Sign-in (`backend/app`)
+- FastAPI app with one router per domain under `/api/v1` and a service layer that calls `src/demandwise`.
+- Accounts live in a SQLite store (`artifacts/demandwise_users.db`) with salted PBKDF2-SHA256 password hashes. Sign-in returns an HMAC-signed bearer token that lasts 8 hours. Every account has the same access; there are no roles.
+- Hosting protections: limits on failed sign-ins and sign-ups (`backend/app/core/limits.py`), a 25 MB upload limit, an optional sign-up switch, and file serving restricted to the built website.
+
+### 2.8 Website (`frontend/`)
+- React 18 + TypeScript + Vite + Tailwind CSS, Recharts and Lucide icons.
+- Nine pages: Overview, Data, Forecast, Reconciliation, Uncertainty, Inventory, Model Evaluation, Drift & Monitoring and Audit Trail, plus the sign-in page.

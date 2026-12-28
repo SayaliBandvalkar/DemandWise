@@ -1,63 +1,62 @@
-# DemandWise — 5-to-8 Minute Capstone Presentation & Defense Script
+# DemandWise — 5-to-8 Minute Capstone Presentation & Demo Script
 
 **Project ID:** MDS-07  
 **Official Project Title:** Hierarchical Demand Forecasting with Probabilistic Reconciliation and Inventory Decisions  
 **Product Name:** DemandWise  
-**Target Audience:** Capstone Evaluation Committee & Academic Supervisors  
+**Audience:** Capstone evaluation committee and academic supervisors  
+
+All figures below come from `artifacts/experiments/benchmark_results.json` (the sample dataset, 14-day horizon). If you re-run the benchmark, check the numbers on screen before presenting.
 
 ---
 
-## 🎙️ Slide / Screen Demo Walkthrough
+## Walkthrough
 
-### 0:00 - 1:00 | Introduction & The Industrial Problem
-> *"Good morning, respected committee members and faculty advisors. Today, I am proud to present **DemandWise**, my M.Sc. Data Science Semester III capstone project.*
+### 0:00 - 1:00 | Introduction & the problem
+*(Screen: sign-in page, then sign in. You land on **Overview**.)*
+> *"Good morning, respected committee members. Today I am presenting **DemandWise**, my M.Sc. Data Science Semester III capstone project.*
 >
-> *In enterprise retail and supply chain operations, organizations face a critical mathematical conflict: if every store planner forecasts their local SKU demand independently, the sum of those local forecasts almost never equals the regional or national total forecasted by headquarters. This cross-level contradiction is known as **forecast incoherence**.*
+> *In retail, if every store forecasts its own products independently, the store forecasts almost never add up to the regional or national forecast. This is called **forecast incoherence**. Point forecasts also hide risk: too much stock ties up money, too little loses sales. DemandWise connects hierarchical forecasting, calibrated uncertainty and inventory decisions in one application."*
 >
-> *Furthermore, point forecasts fail to convey risk. Overestimating demand locks up working capital in holding costs, while underestimating causes stockouts, lost sales, and customer attrition. DemandWise bridges the gap between hierarchical statistical theory, distribution-free probabilistic calibration, and downstream inventory decisions."*
+> *(Point at the planning workflow card.)* *"The Overview page shows the six planning steps and who did each one. Every action is recorded under the user's name."*
 
 ---
 
-### 1:00 - 2:30 | Mathematical Architecture & Summing Matrix S
-*(Action: Navigate to Module 2: Data & Hierarchy Explorer)*
-> *"Let us examine the mathematical structure. Here in Module 2, DemandWise constructs the structural Summing Matrix $S \in \{0, 1\}^{59 \times 48}$.*
+### 1:00 - 2:30 | Data and the summing matrix
+*(Screen: **Data** page.)*
+> *"The sample data is 180 days of sales for 12 products in 5 stores: 60 bottom-level series. Adding them up by store, category, region and total gives 77 series. DemandWise represents this with the summing matrix $S \in \{0, 1\}^{77 \times 60}$, where $y_t = S b_t$.*
 >
-> *We model 48 bottom-level SKU-store combinations, aggregating through 4 categories, 4 stores, and 2 geographical regions to 1 enterprise total. The heatmap on screen displays the exact linear summing matrix $S$ where $y_t = S b_t$. Every entry represents the exact structural aggregation rule."*
+> *Every upload passes schema and quality checks before it is used: required columns, types, duplicates and negative quantities."*
 
 ---
 
-### 2:30 - 4:00 | Base Forecasting & The Incoherence Dilemma
-*(Action: Navigate to Module 3: Forecast Studio & Module 4: Reconciliation Lab)*
-> *"In Module 3, DemandWise generates multi-step forward predictions using five distinct algorithms: Naive, Seasonal Naive, Croston's Syntetos-Boylan Approximation for intermittent demand, Holt-Winters Exponential Smoothing, and Gradient Boosted LightGBM trees.*
+### 2:30 - 4:00 | Forecasting and incoherence
+*(Screen: **Forecast**, then **Model Evaluation**, then **Reconciliation**.)*
+> *"DemandWise offers five models: Naive, Seasonal Naive, Croston's SBA for intermittent demand, Holt-Winters Exponential Smoothing and LightGBM. On the total series Exponential Smoothing was the most accurate, with a MASE of 0.605 and WAPE of 3.02%. Croston SBA had the lowest error on the bottom series.*
 >
-> *When we move to Module 4, the Reconciliation Lab, observe this crucial finding: when models predict each series independently, the maximum coherence error is **112.94 units**. National headquarters expects one number, but summing the store predictions produces another.*
->
-> *DemandWise implements Bottom-Up, Top-Down, and MinT shrinkage reconciliation. By applying the linear projection $\tilde{y} = S P \hat{y}$, Bottom-Up reconciliation reduces coherence error to **exactly 0.0000**, and simultaneously improves overall accuracy, reducing total WAPE from 15.50% down to 14.83%."*
+> *Forecast each series independently, though, and the levels disagree by up to **28.14 units**. Bottom-Up, Top-Down and MinT reconciliation all bring that to **exactly zero**. Bottom-Up also improved accuracy at the top, from 6.30% to 5.97% WAPE."*
 
 ---
 
-### 4:00 - 5:30 | Conformal Uncertainty Calibration
-*(Action: Navigate to Module 5: Uncertainty & Calibration)*
-> *"Next, we address uncertainty quantification. Traditional forecasting assumes residual normality. In Module 5, our empirical benchmark shows that standard residual bootstrap severely undercovers: at a nominal 95% confidence level, it only captures 61.7% of actual realizations due to demand spikes.*
+### 4:00 - 5:30 | Calibrated uncertainty
+*(Screen: **Uncertainty** page.)*
+> *"A forecast range is only useful if it holds the stated share of outcomes. At a nominal 95%, the residual bootstrap ranges held only **37.7%** of actual sales: far too narrow.*
 >
-> *To solve this, DemandWise integrates **Split Conformal Prediction**. Conformal prediction provides distribution-free, finite-sample theoretical guarantees. As demonstrated in our benchmark table, Conformal Prediction achieves **95.5% empirical coverage** against the 95.0% nominal target, with a vastly superior Winkler interval score of 236.74 compared to 368.39 for bootstrap."*
+> *Split Conformal Prediction gives distribution-free, finite-sample coverage guarantees. Its 95% ranges held **92.9%** of actual sales, and its Winkler score, which penalises both width and misses, was 42.97 against 156.84 for the bootstrap."*
 
 ---
 
-### 5:30 - 7:00 | Inventory Decision Simulation
-*(Action: Navigate to Module 6: Inventory Simulator)*
-> *"The ultimate value of data science is operational decision-making. In Module 6, DemandWise powers a discrete-event inventory simulator across time horizons.*
+### 5:30 - 7:00 | Inventory decisions
+*(Screen: **Inventory** page. Move the lead-time and service-level sliders.)*
+> *"The inventory simulator runs a day-by-day $(s, S)$ policy with lead times, holding, ordering and stockout costs. It compares a baseline policy, a forecast-driven policy and an uncertainty-aware policy that sizes safety stock from the conformal range.*
 >
-> *We compare three policies: a baseline moving-average buffer, a forecast-driven policy, and an uncertainty-aware policy that sizes safety stock directly from the upper conformal quantile.*
->
-> *In our stress-test ablation experiment where demand spikes and zero-inflation are injected, the baseline policy over-orders, incurring $21.55 in holding costs. The uncertainty-aware policy reduces holding costs to $10.72 while maintaining safety stock protection, effectively minimizing total relevant inventory cost."*
+> *I want to be honest about this result: in the benchmark run all three policies reached the same fill rate, and the baseline was cheapest. Under the stress test the uncertainty-aware policy cost 8.5% more than the baseline. The simulated item and period are short, so this shows how the decision can be tested, not that one policy always wins."*
 
 ---
 
-### 7:00 - 8:00 | MLOps Governance & Conclusion
-*(Action: Navigate to Module 9: Audit Trail and Module 10: Settings)*
-> *"Finally, DemandWise is built for governance. In Module 9, every data ingestion, model fit, reconciliation run, and inventory scenario is logged to an immutable SQLite database with SHA-256 cryptographic hashes.*
+### 7:00 - 8:00 | Governance and conclusion
+*(Screen: **Audit Trail**, then **Drift & Monitoring**.)*
+> *"Every data load, forecast, reconciliation, simulation and approval goes into a SQLite audit log in which each record carries a SHA-256 hash chained to the previous one. This page re-checks the whole chain. Drift & Monitoring tracks the Population Stability Index and the tracking signal to spot changes in demand and forecast bias.*
 >
-> *The entire codebase is verified by a 25-test automated pytest suite with a 100% pass rate. The project is completely packaged into `DemandWise_MDS07_Final.zip`.*
+> *The code is covered by 96 automated tests, and the application can be hosted as a single Docker service.*
 >
-> *Thank you. I welcome your questions and feedback."*
+> *Thank you. I welcome your questions."*

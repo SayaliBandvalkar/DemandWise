@@ -1,116 +1,93 @@
-# DemandWise — Production Deployment Guide
+# DemandWise — Deployment Guide
 
-DemandWise is engineered as a unified full-stack platform featuring a **React 18 TypeScript frontend** and a high-performance **FastAPI (Python 3.12) backend**.
-
-You can deploy the platform in **three different ways**, depending on your infrastructure preference:
+DemandWise runs as one service: a FastAPI (Python 3.12) backend that also serves the built React website. The `Dockerfile` builds both, and the app listens on port `8000`.
 
 ---
 
-## 🚀 Option 1: Unified Docker Deployment (Recommended)
+## Before you host: checklist
 
-This is the easiest and most robust method. A single Docker container builds both the frontend and backend, serving the entire application from port `8000`.
+| | What | Why |
+|---|---|---|
+| 1 | Set **`DEMANDWISE_ADMIN_PASSWORD`** | The first account, `demandwise`, gets this password. Without it a random password is made and shown only in the server log. |
+| 2 | Set **`DEMANDWISE_SECRET_KEY`** to a long random value | It signs sign-in tokens. Without it a new key is made on each fresh start and everyone is signed out. On Render, `render.yaml` generates one for you. |
+| 3 | Decide on **`DEMANDWISE_ALLOW_SIGNUP`** | Every account can do everything, including uploading data that replaces the data for everyone. `false` (the default in `render.yaml` and `docker-compose.yml`) means only accounts that already exist can sign in. Set `true` to let visitors create accounts. |
+| 4 | Keep the data | The app writes accounts, the audit trail and uploaded data to disk: `artifacts/` and `data/sample/`. On a host without a persistent disk (for example Render's free plan) **these reset on every restart and redeploy**. Attach a disk to `/app/artifacts` and `/app/data`, or accept the reset. |
+| 5 | Keep `DEBUG=false` | Turns off the public API pages (`/docs`, `/redoc`). Set `ENABLE_API_DOCS=true` if you want them. |
 
-### Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine installed.
+Built-in protections, no setup needed:
 
-### Deploy with Docker Compose
-From the project root:
+- Only the built website can be downloaded from the server; other files on it cannot.
+- After 5 wrong passwords for one account (or 20 from one address) in 15 minutes, sign-in pauses for that account or address.
+- At most 5 new accounts per address per hour.
+- CSV uploads are limited to 25 MB (`DEMANDWISE_MAX_UPLOAD_MB`).
+- Docker images never contain the signing key, password files, account database or audit database (`.dockerignore`).
+
+### All settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DEMANDWISE_ADMIN_USERNAME` | `demandwise` | Username of the first account, made when there are no accounts. |
+| `DEMANDWISE_ADMIN_PASSWORD` | random | Its password. |
+| `DEMANDWISE_SECRET_KEY` | made once, kept in `artifacts/.demandwise_secret` | Signs sign-in tokens. |
+| `DEMANDWISE_ALLOW_SIGNUP` | `true` | `false` hides **Create account** and refuses sign-ups. |
+| `DEMANDWISE_MAX_UPLOAD_MB` | `25` | Largest CSV upload. |
+| `DEMANDWISE_SIGNIN_FAILURES_PER_ACCOUNT` | `5` | Wrong passwords per account per 15 minutes. |
+| `DEMANDWISE_SIGNIN_FAILURES_PER_ADDRESS` | `20` | Wrong passwords per address per 15 minutes. |
+| `DEMANDWISE_SIGNUPS_PER_HOUR` | `5` | New accounts per address per hour. |
+| `DEBUG` | `true` | Use `false` when hosting. |
+| `ENABLE_API_DOCS` | `false` | Show `/docs` and `/redoc` even with `DEBUG=false`. |
+| `SERVE_FRONTEND` | `false` | `true` serves the website from the same service (the Dockerfile sets it). |
+| `CORS_ORIGINS` | local addresses | Only needed when the website and API are on different domains. |
+
+---
+
+## Option 1: Docker on your own machine or server
 
 ```bash
+# optional: a .env file next to docker-compose.yml (never commit it)
+#   DEMANDWISE_ADMIN_PASSWORD=choose-a-strong-password
+#   DEMANDWISE_ALLOW_SIGNUP=false
 docker compose up --build -d
 ```
 
-That's it!
-- **Interactive Web Dashboard:** `http://localhost:8000`
-- **Swagger REST API Documentation:** `http://localhost:8000/docs`
-- **Health Check Endpoint:** `http://localhost:8000/health`
+- Website: `http://localhost:8000`
+- Health check: `http://localhost:8000/health`
 
-### Deploy with Plain Docker CLI
+`docker-compose.yml` mounts `./artifacts` and `./data`, so accounts, the audit trail and uploads survive restarts.
+
+---
+
+## Option 2: Render
+
+1. Push the repository to GitHub.
+2. In Render choose **New + → Blueprint** and pick the repository; it reads `render.yaml`.
+3. When asked, enter **`DEMANDWISE_ADMIN_PASSWORD`**. `DEMANDWISE_SECRET_KEY` is generated for you.
+4. After the deploy, sign in as `demandwise` with that password.
+
+On the free plan the disk is not kept (checklist item 4). On a paid plan add a disk in the service settings mounted at `/app/artifacts`. Uploaded data lives in `/app/data/sample`, so mount a disk there too if you upload your own data.
+
+## Option 3: Railway, Fly.io, Google Cloud Run, AWS App Runner
+
+All of them can build the `Dockerfile`. Set the same variables as in the checklist (`SERVE_FRONTEND=true`, `DEBUG=false`, `DEMANDWISE_ADMIN_PASSWORD`, `DEMANDWISE_SECRET_KEY`, `DEMANDWISE_ALLOW_SIGNUP`) and add a persistent volume for `/app/artifacts` and `/app/data` if the platform offers one.
+
 ```bash
-# 1. Build the multi-stage image
-docker build -t demandwise-platform .
-
-# 2. Run container
-docker run -d -p 8000:8000 \
-  -e SERVE_FRONTEND=true \
-  -e PORT=8000 \
-  -e DEBUG=false \
-  --name demandwise \
-  demandwise-platform
+# Google Cloud Run example
+gcloud run deploy demandwise --source . --region us-central1 --allow-unauthenticated \
+  --set-env-vars SERVE_FRONTEND=true,DEBUG=false,DEMANDWISE_ALLOW_SIGNUP=false \
+  --set-secrets DEMANDWISE_SECRET_KEY=demandwise-secret:latest,DEMANDWISE_ADMIN_PASSWORD=demandwise-admin:latest
 ```
 
 ---
 
-## ☁️ Option 2: Free / Low-Cost PaaS (Render, Railway, Fly.io)
+## Option 4: Website and API on different hosts
 
-### A. Deploy on Render (Easiest Cloud Deploy)
-1. Push your repository to **GitHub** or **GitLab**.
-2. Go to [dashboard.render.com](https://dashboard.render.com/).
-3. Click **New +** → **Web Service**.
-4. Connect your repository.
-5. Select **Docker** environment:
-   - **Dockerfile Path:** `./Dockerfile`
-   - **Plan:** Free
-6. Add Environment Variables:
-   - `SERVE_FRONTEND` = `true`
-   - `DEBUG` = `false`
-   - `PORT` = `8000`
-7. Click **Create Web Service**. Render will automatically build the React frontend and launch Uvicorn. Your live URL will be ready at `https://<your-subdomain>.onrender.com`.
+Backend (Render/Railway):
 
-*(Alternatively, use `render.yaml` via **New +** → **Blueprint**)*
+- Build: `pip install -r requirements.txt && pip install -e . --no-deps`
+- Start: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`
+- Variables: the checklist above, plus `CORS_ORIGINS=https://<your-site>.vercel.app`
 
----
+Website (Vercel/Netlify):
 
-### B. Deploy on Railway
-1. Go to [railway.app](https://railway.app/).
-2. Click **New Project** → **Deploy from GitHub repo**.
-3. Railway automatically detects the `Dockerfile`.
-4. Set Environment Variables:
-   - `SERVE_FRONTEND` = `true`
-   - `PORT` = `8000`
-5. Generate a domain under **Settings** → **Networking**.
-
----
-
-### C. Deploy on Google Cloud Run / AWS App Runner
-Because DemandWise includes a standard multi-stage `Dockerfile`:
-```bash
-# Google Cloud Run
-gcloud run deploy demandwise \
-  --source . \
-  --platform managed \
-  --region us-central1 \
-  --allow-unauthenticated \
-  --set-env-vars SERVE_FRONTEND=true,DEBUG=false
-```
-
----
-
-## 🌐 Option 3: Split Deployment (Vercel + Render)
-
-If you prefer hosting the React frontend on **Vercel** / **Netlify** and the FastAPI backend on **Render** / **Railway**:
-
-### 1. Deploy Backend (FastAPI on Render/Railway)
-- Root Directory: `.`
-- Build Command: `pip install -r requirements.txt && pip install -e . --no-deps`
-- Start Command: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
-- Env Vars:
-  - `CORS_ORIGINS` = `https://<your-vercel-frontend>.vercel.app`
-  - `DEBUG` = `false`
-
-### 2. Deploy Frontend (React on Vercel)
-- Root Directory: `frontend`
-- Framework Preset: `Vite`
-- Build Command: `npm run build`
-- Output Directory: `dist`
-- Environment Variables:
-  - `VITE_API_URL` = `https://<your-backend-service>.onrender.com/api/v1`
-
----
-
-## 🔒 Security & Production Checklist
-
-- [x] **CORS:** Configured via `CORS_ORIGINS` environment variable.
-- [x] **Health Check:** `/health` endpoint configured for container orchestrators.
-- [x] **Audit Ledger:** SQLite database persistence mounted to `/app/artifacts`.
-- [x] **Static Assets:** Gzip-compressed bundle and optimized cache headers.
+- Root directory `frontend`, build `npm run build`, output `dist`
+- `VITE_API_URL=https://<your-backend>.onrender.com/api/v1`

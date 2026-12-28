@@ -21,6 +21,10 @@ os.environ.setdefault("DEMANDWISE_SECRET_KEY", "test-only-secret-key")
 os.environ["DEMANDWISE_USERS_DB"] = str(_AUDIT_TMP_DIR / "users.db")
 os.environ["DEMANDWISE_ADMIN_USERNAME"] = "sayali"
 os.environ["DEMANDWISE_ADMIN_PASSWORD"] = "test-admin-password"
+# The test client always has the same address, so lift the per-address limits;
+# the limit tests use their own small limiters.
+os.environ["DEMANDWISE_SIGNUPS_PER_HOUR"] = "1000"
+os.environ["DEMANDWISE_SIGNIN_FAILURES_PER_ADDRESS"] = "1000"
 
 
 def pytest_unconfigure(config):

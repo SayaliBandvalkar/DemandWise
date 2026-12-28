@@ -1,5 +1,7 @@
 # DemandWise — React + FastAPI Migration Plan
 
+> **Historical record (October 2026).** This file describes the Streamlit → React + FastAPI migration as it was then. Page names, test counts, colours and benchmark figures here are out of date. For the current state see [README.md](README.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## 1. Migration Goals & Target Architecture
 Migrate the Streamlit single-page application into an enterprise-grade decoupled full-stack application:
 - **Backend:** FastAPI (Python 3.12) with Pydantic v2 schemas, REST endpoints under `/api/v1`, CORS for local frontend, structured logging, SQLite audit persistence, and direct integration with existing forecasting/inventory engines.

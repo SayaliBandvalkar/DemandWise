@@ -12,3 +12,16 @@ services:
         value: true
       - key: DEBUG
         value: false
+      # Signs sign-in tokens. Render makes a random value once and keeps it, so
+      # people stay signed in across restarts.
+      - key: DEMANDWISE_SECRET_KEY
+        generateValue: true
+      # Password of the first account ("demandwise"). Set it in the Render
+      # dashboard; it is not stored in this file.
+      - key: DEMANDWISE_ADMIN_PASSWORD
+        sync: false
+      # Only accounts you create can sign in. Set to true to let visitors sign up.
+      - key: DEMANDWISE_ALLOW_SIGNUP
+        value: false
+      - key: DEMANDWISE_MAX_UPLOAD_MB
+        value: 25

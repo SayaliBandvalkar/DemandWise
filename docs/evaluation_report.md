@@ -1,83 +1,106 @@
 # DemandWise — Empirical Evaluation Report (Project MDS-07)
 
-## 1. Executive Summary
-This report presents the empirical findings of the **DemandWise** capstone benchmark run executed on the full 59-series retail hierarchy over a 14-day forecast horizon.
+## 1. Summary
 
-All results documented herein are derived from actual system execution and saved in `artifacts/experiments/benchmark_results.json`.
+This report gives the results of the DemandWise benchmark run on the sample retail hierarchy (77 series) with a 14-day forecast horizon.
+
+Every number below is copied from `artifacts/experiments/benchmark_results.json` (run of 2026-12-11). To reproduce them:
+
+```powershell
+python -m demandwise.experiments.benchmark
+```
+
+If the data loaded in the app is different from the data the benchmark used, the Overview page shows a warning asking for a re-run.
 
 ---
 
 ## 2. Dataset & Experimental Setup
-- **Dataset:** Deterministic synthetic retail hierarchy (365 days, 17,520 records).
-- **Hierarchy Scale:**
-  - 1 Total enterprise series
-  - 2 Regional aggregates (`Region_A`, `Region_B`)
-  - 4 Store aggregates (`Store_01` to `Store_04`)
-  - 4 Category aggregates (`Beverages`, `Dairy`, `Bakery`, `Snacks`)
-  - 48 Bottom-level series ($k=48$, SKU $\times$ Store)
-  - Total series vector dimension $m = 59$.
-- **Temporal Split:**
-  - Training set: 337 days (2023-01-01 to 2023-12-03)
-  - Held-out evaluation horizon: 14 days (2023-12-04 to 2023-12-17)
+
+- **Dataset:** `data/sample/retail_hierarchy.csv`, deterministic synthetic retail data: 180 days (2025-07-01 to 2025-12-27), 10,800 rows.
+- **Hierarchy (m = 77 series, k = 60 bottom series):**
+  - 1 total
+  - 5 regions (`North`, `South`, `East`, `West`, `Central`)
+  - 6 categories (`Beverages`, `Dairy`, `Grocery`, `Household`, `Personal Care`, `Snacks`)
+  - 5 stores (`ST001`–`ST005`, one per region)
+  - 60 bottom series: 12 SKUs (`SKU0001`–`SKU0012`, two per category) × 5 stores
+- **Temporal split:** the first 152 days for training, then 14 held-out days for evaluation.
 
 ---
 
-## 3. Experiment 1: Base Forecasting Model Accuracy
+## 3. Experiment 1: Base Forecasting Model Accuracy (total series)
 
-| Model Name | Total MAE | Total RMSE | Total MASE | Total WAPE (%) | Avg Bottom MAE | Runtime (s) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Naive** | 149.71 | 165.06 | 1.206 | 18.98% | 11.07 | 0.017 |
-| **SeasonalNaive (m=7)** | 122.14 | 146.80 | 0.984 | 15.48% | 9.67 | 0.006 |
-| **Croston SBA** | 94.06 | 127.27 | 0.758 | 11.92% | 8.93 | 0.048 |
-| **Exponential Smoothing** | 90.54 | 129.02 | 0.729 | 11.48% | 8.24 | 7.658 |
-| **LightGBM Regressor** | 122.27 | 139.05 | 0.985 | 15.50% | 9.69 | 2.929 |
+| Model | Total MAE | Total RMSE | Total MASE | Total WAPE | Avg Bottom MAE | Runtime (s) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Naive | 63.93 | 72.06 | 1.858 | 9.28% | 4.04 | 0.015 |
+| Seasonal Naive (m = 7) | 24.79 | 31.05 | 0.720 | 3.60% | 3.85 | 0.004 |
+| Croston SBA | 33.34 | 43.57 | 0.969 | 4.84% | **2.81** | 0.055 |
+| **Exponential Smoothing** | **20.83** | **23.84** | **0.605** | **3.02%** | 2.91 | 7.805 |
+| LightGBM | 43.38 | 54.06 | 1.261 | 6.30% | 2.98 | 3.551 |
 
-### Key Findings:
-- Statistical Exponential Smoothing achieved the lowest overall error on the top-level aggregate ($MASE = 0.729$).
-- Croston's SBA demonstrated strong performance on intermittent SKU-store bottom series ($MAE = 8.93$).
-- LightGBM provided fast multi-horizon recursive forecasting with rich calendar and lag feature handling ($WAPE = 15.50\%$).
+### Findings
+
+- Exponential Smoothing was the most accurate model on the total series (MASE 0.605, WAPE 3.02%).
+- Croston SBA had the lowest average error on the bottom series (MAE 2.81), as expected for intermittent SKU-store demand.
+- Seasonal Naive was a strong, almost free baseline (MASE 0.720). LightGBM did worse than it on this short history.
 
 ---
 
-## 4. Experiment 2: Hierarchical Forecast Reconciliation
+## 4. Experiment 2: Hierarchical Forecast Reconciliation (LightGBM base forecasts)
 
-| Reconciliation Method | Is Coherent? | Max Coherence Error | Mean Coherence Error | Total MAE | Avg Bottom MAE | Total WAPE (%) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Unreconciled (Baseline)** | ❌ No | 112.94 units | 2.49 units | 122.27 | 9.69 | 15.50% |
-| **Bottom-Up (BU)** | ✅ Yes | 0.0000 units | 0.0000 units | 116.98 | 9.69 | 14.83% |
-| **Top-Down (Proportions)**| ✅ Yes | 0.0000 units | 0.0000 units | 122.27 | 9.05 | 15.50% |
-| **MinT Shrinkage** | ⚠️ Regularized | 3.85 units | 0.01 units | 123.54 | 9.84 | 15.66% |
+| Method | Coherent? | Max Coherence Error | Mean Coherence Error | Total MAE | Avg Bottom MAE | Total WAPE |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: |
+| Unreconciled | No | 28.14 units | 1.56 units | 43.38 | 2.98 | 6.30% |
+| **Bottom-Up** | Yes | 0 | 0 | **41.15** | 2.98 | **5.97%** |
+| Top-Down (proportions) | Yes | 0 | 0 | 43.38 | **2.77** | 6.30% |
+| MinT Shrinkage | Yes | 0 | 0 | 43.63 | 2.99 | 6.33% |
 
-### Key Findings:
-- **Zero Coherence Error Guarantee:** Both Bottom-Up and Top-Down reconciliation successfully eliminated 100% of the 112.94-unit coherence discrepancy.
-- **Accuracy Improvement:** Bottom-Up reconciliation reduced Total WAPE from $15.50\%$ down to $14.83\%$, confirming Hyndman et al.'s theoretical finding that aggregating bottom forecasts reduces variance at upper tiers.
+### Findings
+
+- Unreconciled forecasts disagreed by up to 28.14 units between levels. All three reconciliation methods removed this completely (coherence error 0).
+- Bottom-Up was also the most accurate at the top: total WAPE fell from 6.30% to 5.97%.
+- Top-Down gave the lowest bottom-level error (2.77).
+- MinT Shrinkage was coherent but not more accurate than Bottom-Up on this dataset.
 
 ---
 
 ## 5. Experiment 3: Probabilistic Interval Calibration
 
-| Interval Method | Nominal Confidence Level | Empirical Coverage Rate | Coverage Error ($\Delta$) | Mean Interval Width | Mean Winkler Score |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Residual Bootstrap** | 80.0% | 29.9% | -50.1% | 26.81 | 150.31 |
-| **Residual Bootstrap** | 95.0% | 61.7% | -33.3% | 44.34 | 368.39 |
-| **Split Conformal** | 80.0% | 75.3% | -4.7% | 73.76 | 118.41 |
-| **Split Conformal** | 95.0% | **95.5%** | **+0.5%** | 131.51 | **236.74** |
+| Method | Nominal Level | Empirical Coverage | Coverage Error | Mean Width | Winkler Score |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Residual Bootstrap | 80% | 26.0% | −54.0 pts | 4.27 | 50.70 |
+| Residual Bootstrap | 95% | 37.7% | −57.3 pts | 6.69 | 156.84 |
+| **Split Conformal** | 80% | **85.1%** | +5.1 pts | 24.57 | **30.42** |
+| **Split Conformal** | 95% | **92.9%** | −2.1 pts | 37.40 | **42.97** |
 
-### Key Findings:
-- Standard residual bootstrap suffered extreme empirical undercoverage ($61.7\%$ vs $95.0\%$ target) due to heavy tails and non-stationary demand bursts.
-- **Split Conformal Prediction achieved near-perfect calibration** ($95.5\%$ empirical coverage vs $95.0\%$ nominal level) and achieved a significantly lower Winkler penalty score ($236.74$ vs $368.39$).
+### Findings
+
+- Residual bootstrap intervals were far too narrow: at 95% nominal they held only 37.7% of actual sales.
+- Split Conformal came close to the target at both levels (85.1% at 80%, 92.9% at 95%). Its Winkler score, which charges for width and for misses, was much lower (42.97 against 156.84 at 95%).
 
 ---
 
-## 6. Experiment 4: Inventory Decision Simulation
+## 6. Experiment 4: Inventory Policy Simulation
 
-| Replenishment Policy | Total Demand | Fulfilled Units | Lost Sales | Fill Rate (%) | Stockout Days | Holding Cost ($) | Stockout Penalty ($) | Total Cost ($) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Baseline (s, S)** | 664.0 | 475.4 | 188.6 | 71.60% | 6 | $14.19 | $2,357.14 | $2,386.33 |
-| **Forecast-Driven** | 664.0 | 475.4 | 188.6 | 71.60% | 6 | $14.00 | $2,357.14 | $2,386.15 |
-| **Uncertainty-Aware** | 664.0 | 475.4 | 188.6 | 71.60% | 6 | **$12.70** | $2,357.14 | **$2,384.84** |
+Normal demand:
 
-### Key Findings:
-- In the stress-test ablation scenario with extreme demand bursts and 70% zero-inflation:
-  - Baseline policy suffered over-ordering with higher holding costs ($21.55).
-  - Uncertainty-aware policy achieved lower holding costs ($10.72) while dynamically protecting replenishment safety stock.
+| Policy | Total Demand | Fulfilled | Lost Sales | Fill Rate | Stockout Days | Orders | Holding Cost | Stockout Cost | Total Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline (s, S) | 159.0 | 107.9 | 51.1 | 67.83% | 5 | 1 | 3.07 | 639.29 | **657.35** |
+| Forecast-Driven | 159.0 | 107.9 | 51.1 | 67.83% | 5 | 1 | 3.09 | 639.29 | 657.38 |
+| Uncertainty-Aware | 159.0 | 107.9 | 51.1 | 67.83% | 5 | 1 | 3.24 | 639.29 | 657.53 |
+
+Stress test (demand spikes and zero-inflation):
+
+| Policy | Total Demand | Fulfilled | Fill Rate | Orders | Holding Cost | Ordering Cost | Total Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline (s, S) | 118.0 | 118.0 | 100.0% | 1 | 4.08 | 15.00 | **19.08** |
+| Forecast-Driven | 118.0 | 118.0 | 100.0% | 2 | 5.48 | 30.00 | 35.48 |
+| Uncertainty-Aware | 118.0 | 118.0 | 100.0% | 1 | 5.70 | 15.00 | 20.70 |
+
+Costs are in the simulator's cost units (shown as ₹ in the app).
+
+### Findings
+
+- In this run all three policies reached the same fill rate (67.83% normally, 100% under stress), so the safety-stock rule made no difference to service.
+- The baseline policy was cheapest in both scenarios. Uncertainty-Aware cost 8.5% more than baseline under stress (20.70 against 19.08), because it held more stock. Forecast-Driven placed a second order and cost the most.
+- The simulated item and period are short (159 units of demand), so these results are a demonstration of the simulator, not evidence that one policy is better in general.

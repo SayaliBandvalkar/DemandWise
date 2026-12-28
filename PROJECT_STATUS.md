@@ -1,94 +1,82 @@
-# DemandWise — Project Status & Implementation Tracking
+# DemandWise — Project Status
 
 **Project ID:** MDS-07  
 **Official Project Title:** Hierarchical Demand Forecasting with Probabilistic Reconciliation and Inventory Decisions  
 **Product Name:** DemandWise — Hierarchical Forecasting & Inventory Intelligence  
 **Candidate:** M.Sc. Data Science, Semester III Capstone Project  
-**Environment:** Windows 11 64-bit | PowerShell | Python 3.12 (`.venv`) | Node.js v24 (`npm`)  
-**Current Milestone:** **Full-Stack React + FastAPI Migration COMPLETE (100% Verified)**  
+**Environment:** Windows 11 | PowerShell | Python 3.12 (`.venv`) | Node.js + npm  
+**Status (December 2026):** React + FastAPI application complete, with sign-in, and ready to host (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ---
 
-## 1. Executive Migration Status Summary
+## 1. Component Status
 
-| Architectural Component | Status | Details |
+| Component | Status | Details |
 | :--- | :--- | :--- |
-| **Streamlit Baseline Logic** | ✅ Preserved & Reused | Reusable scientific modules retained in `src/demandwise/`; legacy `app.py` kept for reference. |
-| **Data Science & ML Core** | ✅ 100% Complete | Naive, Seasonal Naive, Croston SBA, ExpSmoothing, LightGBM; Summing Matrix $S \in \{0, 1\}^{59 \times 48}$. |
-| **Reconciliation & Uncertainty** | ✅ 100% Complete | Bottom-Up, Top-Down, MinT Shrinkage; Split Conformal Prediction (95.5% coverage vs 61.7% bootstrap). |
-| **Inventory Simulation** | ✅ 100% Complete | $(s, S)$ Replenishment with dynamic safety stock under demand uncertainty across 3 policies. |
-| **FastAPI REST API (`backend/`)** | ✅ 100% Complete | Pydantic v2 schemas, service layer, CORS, lifespan startup, `/docs` Swagger UI, `/health`. |
-| **React Frontend (`frontend/`)** | ✅ 100% Complete | Vite + React 18 + TypeScript + Tailwind CSS + Recharts + Lucide. Built with 0 errors. |
-| **Automated Pytest Suite** | ✅ 35/35 Passing | 25 unit/domain tests + 10 FastAPI integration tests running in ~3.1 seconds. |
-| **Frontend Production Build** | ✅ Verified | `npm run build` generates production bundle in `frontend/dist/` with 0 TS/CSS errors. |
-| **Live Runtime Endpoints** | ✅ Verified | `scripts/verify_runtime.py` verified all 11 endpoints with live HTTP requests. |
-| **Mandatory Deliverable Archive** | ✅ Ready | `DemandWise_React_FastAPI_Final.zip` packaged and verified. |
+| **Data science core (`src/demandwise/`)** | ✅ Done | Naive, Seasonal Naive, Croston SBA, Exponential Smoothing, LightGBM; summing matrix $S \in \{0, 1\}^{77 \times 60}$ for the sample data. |
+| **Reconciliation & uncertainty** | ✅ Done | Bottom-Up, Top-Down, MinT Shrinkage; Split Conformal Prediction and residual bootstrap. |
+| **Inventory simulation** | ✅ Done | Day-by-day $(s, S)$ simulator comparing baseline, forecast-driven and uncertainty-aware policies, plus a stress test. |
+| **FastAPI backend (`backend/`)** | ✅ Done | One router per domain under `/api/v1`, service layer, `/health`. API docs (`/docs`) in development only. |
+| **Sign-in** | ✅ Done | Own accounts, self sign-up (can be turned off), PBKDF2 password hashes, signed 8-hour tokens. Every account has the same access; no roles, no admin panel. |
+| **Hosting protections** | ✅ Done | Safe website file serving, sign-in and sign-up limits, 25 MB upload limit, secrets kept out of Docker images. |
+| **React website (`frontend/`)** | ✅ Done | Vite + React 18 + TypeScript + Tailwind + Recharts + Lucide; nine pages plus sign-in; responsive; ₹ formatting. |
+| **Audit trail** | ✅ Done | SQLite log with SHA-256 hash chain, user attribution and a verify check. |
+| **Automated tests** | ✅ 96/96 passing | 42 unit tests + 54 integration tests (`python -m pytest -q`). |
+| **Production build** | ✅ Passing | `npm run build` with no TypeScript errors; `npm audit` reports 0 vulnerabilities. |
+| **Deployment** | ✅ Ready | `Dockerfile`, `docker-compose.yml`, `render.yaml`, `Procfile` and the checklist in `DEPLOYMENT.md`. |
 
 ---
 
-## 2. Completed Frontend Pages Matrix
+## 2. Website Pages
 
-| Module | Route / Component | Features & Backend Integration | Status |
-| :---: | :--- | :--- | :---: |
-| **1** | `ExecutiveOverview.tsx` | High-level KPIs, total revenue volume, hierarchy summary, trend visualization | ✅ Verified |
-| **2** | `DataManagement.tsx` | Dataset summary, data quality profiling, demo generator, CSV upload | ✅ Verified |
-| **3** | `HierarchyExplorer.tsx` | Aggregation tree traversal, summing matrix $S$ non-zero coordinate visualizer | ✅ Verified |
-| **4** | `ForecastStudio.tsx` | Series selector, model selector, horizon slider, actual vs forecast chart | ✅ Verified |
-| **5** | `ReconciliationLab.tsx` | Bottom-Up, Top-Down, MinT Shrinkage, coherence check, error elimination | ✅ Verified |
-| **6** | `UncertaintyCalibration.tsx` | Split Conformal vs Residual Bootstrap, 80%/95% coverage, Winkler score | ✅ Verified |
-| **7** | `InventorySimulator.tsx` | $(s, S)$ replenishment, lead time & cost sliders, 3-policy comparison, daily trace | ✅ Verified |
-| **8** | `ModelEvaluation.tsx` | Comparative leaderboard, scale-free MASE, RMSSE, WAPE, Hyndman (2006) theory | ✅ Verified |
-| **9** | `ExperimentsMonitoring.tsx` | PSI distribution shift detection, tracking signal alert, ablation stress-testing | ✅ Verified |
-| **10** | `AuditTrail.tsx` | Immutable SQLite ledger, SHA-256 cryptographic hashes, event filter, JSON export | ✅ Verified |
-| **11** | `SettingsDocumentation.tsx` | Academic citations (Hyndman, Wickramasuriya, Vovk), math proofs, OpenAPI link | ✅ Verified |
-
----
-
-## 3. Automated Test Suite Results (35/35 Passed)
-
-```text
-tests/integration/test_api.py::test_health_endpoint PASSED               [  2%]
-tests/integration/test_api.py::test_dataset_summary_endpoint PASSED      [  5%]
-tests/integration/test_api.py::test_dataset_quality_endpoint PASSED      [  8%]
-tests/integration/test_api.py::test_hierarchy_endpoints PASSED           [ 11%]
-tests/integration/test_api.py::test_forecast_endpoint PASSED             [ 14%]
-tests/integration/test_api.py::test_inventory_simulation_endpoint PASSED [ 17%]
-tests/integration/test_api.py::test_drift_and_audit_endpoints PASSED     [ 20%]
-tests/integration/test_api.py::test_reconciliation_endpoint PASSED       [ 22%]
-tests/integration/test_api.py::test_calibration_endpoint PASSED          [ 25%]
-tests/integration/test_api.py::test_benchmark_endpoint PASSED            [ 28%]
-tests/integration/test_pipeline.py::test_full_pipeline_execution PASSED  [ 31%]
-tests/unit/test_data.py::test_generator_shape_and_hierarchy PASSED       [ 34%]
-tests/unit/test_data.py::test_validator_valid_dataset PASSED             [ 37%]
-tests/unit/test_data.py::test_validator_detects_negative_units PASSED    [ 40%]
-tests/unit/test_data.py::test_validator_detects_duplicates PASSED        [ 42%]
-tests/unit/test_forecasting.py::test_naive_forecaster PASSED             [ 45%]
-tests/unit/test_forecasting.py::test_seasonal_naive_forecaster PASSED    [ 48%]
-tests/unit/test_forecasting.py::test_croston_sba PASSED                  [ 51%]
-tests/unit/test_forecasting.py::test_all_zero_series_safety PASSED       [ 54%]
-tests/unit/test_forecasting.py::test_rolling_origin_backtest PASSED      [ 57%]
-tests/unit/test_hierarchy.py::test_hierarchy_tree_construction PASSED    [ 60%]
-tests/unit/test_hierarchy.py::test_hierarchy_time_series_aggregation_coherence PASSED [ 62%]
-tests/unit/test_inventory.py::test_inventory_parameters PASSED           [ 65%]
-tests/unit/test_inventory.py::test_baseline_policy_order_trigger PASSED  [ 68%]
-tests/unit/test_inventory.py::test_simulator_execution PASSED            [ 71%]
-tests/unit/test_metrics.py::test_basic_metrics PASSED                    [ 74%]
-tests/unit/test_metrics.py::test_mase_seasonal_scaling PASSED            [ 77%]
-tests/unit/test_metrics.py::test_zero_scale_fallback PASSED              [ 80%]
-tests/unit/test_reconciliation.py::test_coherence_error_calculation PASSED [ 82%]
-tests/unit/test_reconciliation.py::test_bottom_up_coherence PASSED       [ 85%]
-tests/unit/test_reconciliation.py::test_top_down_coherence PASSED        [ 88%]
-tests/unit/test_uncertainty.py::test_residual_bootstrap_bounds PASSED    [ 91%]
-tests/unit/test_uncertainty.py::test_conformal_prediction PASSED         [ 94%]
-tests/unit/test_uncertainty.py::test_winkler_score_properties PASSED     [ 97%]
-tests/unit/test_uncertainty.py::test_calibration_report PASSED           [100%]
-======================== 35 passed, 1 warning in 3.06s ========================
-```
+| # | Page | Component | What it does |
+| :---: | :--- | :--- | :--- |
+| – | Sign in | `Login.tsx` | Sign in or create an account. |
+| 1 | Overview | `ExecutiveOverview.tsx` | Welcome banner, KPIs with monthly mini-charts, the planning workflow, monthly demand/revenue chart and key results. |
+| 2 | Data | `DataManagement.tsx` | Dataset summary, quality checks, hierarchy, demo data generator, CSV upload. |
+| 3 | Forecast | `ForecastStudio.tsx` | Series and model selectors, horizon, actual vs forecast chart. |
+| 4 | Reconciliation | `ReconciliationLab.tsx` | Bottom-Up, Top-Down and MinT; coherence check. |
+| 5 | Uncertainty | `UncertaintyCalibration.tsx` | 95% forecast ranges from Split Conformal vs residual bootstrap, with coverage and width. |
+| 6 | Inventory | `InventorySimulator.tsx` | Lead time, service level and cost settings; three-policy comparison; daily stock chart; approve a policy. |
+| 7 | Model Evaluation | `ModelEvaluation.tsx` | Model leaderboard (MAE, RMSE, MASE, WAPE). |
+| 8 | Drift & Monitoring | `ExperimentsMonitoring.tsx` | Population Stability Index and tracking signal; stress-test results. |
+| 9 | Audit Trail | `AuditTrail.tsx` | Audit log with hashes, filters, export and chain verification. |
 
 ---
 
-## 4. Deliverable Verification
+## 3. Test Suite (96 tests)
 
-- **Archive File:** `DemandWise_React_FastAPI_Final.zip`
-- **Location:** Workspace root (`D:\demandwise\DemandWise_React_FastAPI_Final.zip`)
-- **Contents:** Full React frontend source, FastAPI backend source, data science modules, tests, configuration templates, sample dataset, documentation, and benchmark results.
+| File | Tests | Covers |
+| :--- | ---: | :--- |
+| `tests/unit/test_audit_chain.py` | 17 | Hash chain, tamper detection, legacy migration, concurrent writers |
+| `tests/unit/test_data.py` | 4 | Generator and validator |
+| `tests/unit/test_forecasting.py` | 5 | Forecasters and rolling-origin backtest |
+| `tests/unit/test_hierarchy.py` | 2 | Hierarchy tree and coherent aggregation |
+| `tests/unit/test_inventory.py` | 3 | Inventory parameters and simulator |
+| `tests/unit/test_metrics.py` | 3 | Accuracy metrics |
+| `tests/unit/test_reconciliation.py` | 4 | Coherence and reconciliation methods |
+| `tests/unit/test_uncertainty.py` | 4 | Bootstrap, conformal and Winkler score |
+| `tests/integration/test_api.py` | 12 | Every API area end to end |
+| `tests/integration/test_auth.py` | 23 | Sign-in, sign-up, tokens, attribution, workflow, no admin panel |
+| `tests/integration/test_hosting.py` | 18 | Sign-in limits, sign-up switch, upload limit, safe file serving |
+| `tests/integration/test_pipeline.py` | 1 | Full pipeline run |
+
+---
+
+## 4. Benchmark Results (sample data, 14-day horizon)
+
+From `artifacts/experiments/benchmark_results.json`; full tables in [docs/evaluation_report.md](docs/evaluation_report.md).
+
+- **Best model (total series):** Exponential Smoothing, MASE 0.605, WAPE 3.02%.
+- **Reconciliation:** coherence error 28.14 units → 0; Bottom-Up lowered total WAPE from 6.30% to 5.97%.
+- **Intervals at 95%:** Split Conformal 92.9% coverage, residual bootstrap 37.7%.
+- **Inventory:** the same fill rate for all three policies in this run; baseline cheapest.
+
+---
+
+## 5. Known Limits
+
+- The sign-in counters live in memory: they reset on restart and aren't shared between several servers.
+- On hosts without a persistent disk (for example Render's free plan), accounts, uploads and the audit trail reset on every restart.
+- `scripts/verify_runtime.py` predates sign-in: it calls the API without a token and will report 401 errors.
+- The legacy Streamlit app (`app.py`) is kept for reference only and isn't maintained.

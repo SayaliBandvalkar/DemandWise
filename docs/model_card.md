@@ -16,7 +16,7 @@
 ---
 
 ## 3. Training & Validation Data
-- **Dataset:** 365 days of deterministic retail hierarchy transactions across 48 bottom-level SKU-store combinations, 4 categories, 4 stores, and 2 geographical operating regions.
+- **Dataset:** 180 days (2025-07-01 to 2025-12-27) of deterministic synthetic retail transactions: 10,800 rows, 60 bottom-level SKU-store series (12 SKUs × 5 stores), 6 categories and 5 regions, 77 series in total.
 - **Data Preprocessing:** Missing-date forward padding, zero-demand retention (for Croston intermittent handling), calendar extraction (day-of-week, month, weekend flags), and shifted autoregressive lag generation.
 - **Data Splits:** Purely chronological forward-chaining splits without lookahead leakage.
 
@@ -31,9 +31,12 @@
 ---
 
 ## 5. Quantitative Performance Summary
-- **Top-Level MASE:** 0.729 (Exponential Smoothing) / 0.985 (LightGBM)
-- **Coherence Error:** Reduced from 112.94 units (Unreconciled) to 0.0000 units (Bottom-Up & Top-Down)
-- **Prediction Interval Coverage:** 95.5% empirical coverage achieved via Split Conformal Prediction against a 95.0% nominal target.
+From `artifacts/experiments/benchmark_results.json` (14-day horizon; full tables in [evaluation_report.md](evaluation_report.md)):
+
+- **Top-level MASE:** 0.605 (Exponential Smoothing, best) / 1.261 (LightGBM)
+- **Coherence error:** 28.14 units unreconciled, 0 after Bottom-Up, Top-Down or MinT. Bottom-Up also lowered total WAPE from 6.30% to 5.97%.
+- **Interval coverage at 95% nominal:** 92.9% with Split Conformal, 37.7% with residual bootstrap.
+- **Inventory:** all three policies reached the same fill rate in this run; the baseline policy had the lowest cost.
 
 ---
 

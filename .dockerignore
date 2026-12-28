@@ -13,3 +13,14 @@ frontend/node_modules
 frontend/dist
 .vscode
 .idea
+
+# Never bake secrets, accounts or local history into an image.
+.env
+.env.*
+!.env.example
+artifacts/.demandwise_secret
+artifacts/.demandwise_admin_password*
+artifacts/demandwise_users.db
+artifacts/demandwise_audit.db
+*.db-journal
+frontend/.vite

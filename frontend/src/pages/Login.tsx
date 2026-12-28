@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Eye, EyeOff, Loader2, Lock, LogIn, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+import { api } from '../api/client';
 import { Logo } from '../components/Logo';
 
 const INPUT =
@@ -22,6 +23,18 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The site owner can turn sign-up off (DEMANDWISE_ALLOW_SIGNUP=false); then only Sign in shows.
+  const [signUpAllowed, setSignUpAllowed] = useState(true);
+
+  useEffect(() => {
+    api
+      .signInOptions()
+      .then((o) => {
+        setSignUpAllowed(o.sign_up);
+        if (!o.sign_up) setMode('signin');
+      })
+      .catch(() => {}); // an older server without the option: keep both tabs
+  }, []);
 
   // Paint the whole window green while this page shows, so pulling past the edges on a phone never shows cream.
   useEffect(() => {
@@ -33,7 +46,7 @@ export const Login: React.FC = () => {
     };
   }, []);
 
-  const isSignUp = mode === 'signup';
+  const isSignUp = signUpAllowed && mode === 'signup';
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -76,7 +89,11 @@ export const Login: React.FC = () => {
       if (/fetch|network|API Error \[50[234]\]/i.test(msg))
         setError('Cannot reach the DemandWise server. Is the backend running?');
       else if (!isSignUp && /wrong username or password/i.test(msg)) {
-        setError('Wrong username or password. New here? Create an account below.');
+        setError(
+          signUpAllowed
+            ? 'Wrong username or password. New here? Create an account below.'
+            : 'Wrong username or password.',
+        );
       } else setError(msg.replace(/^API Error \[\d+\]:\s*/, ''));
     } finally {
       setBusy(false);
@@ -119,28 +136,30 @@ export const Login: React.FC = () => {
             }}
           >
             {/* Sign in / Create account switch */}
-            <div role="tablist" className="relative grid grid-cols-2 p-1 rounded-xl bg-surface-2 border border-line">
-              <span
-                aria-hidden="true"
-                className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg btn-gloss transition-transform duration-300 ease-out ${
-                  isSignUp ? 'translate-x-full' : 'translate-x-0'
-                }`}
-              />
-              {(['signin', 'signup'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => switchMode(m)}
-                  className={`relative z-10 py-2 rounded-lg text-sm font-medium transition-colors duration-300 ${
-                    mode === m ? 'text-white' : 'text-fg-soft hover:text-fg'
+            {signUpAllowed && (
+              <div role="tablist" className="relative grid grid-cols-2 p-1 rounded-xl bg-surface-2 border border-line">
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg btn-gloss transition-transform duration-300 ease-out ${
+                    isSignUp ? 'translate-x-full' : 'translate-x-0'
                   }`}
-                >
-                  {m === 'signin' ? 'Sign in' : 'Create account'}
-                </button>
-              ))}
-            </div>
+                />
+                {(['signin', 'signup'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === m}
+                    onClick={() => switchMode(m)}
+                    className={`relative z-10 py-2 rounded-lg text-sm font-medium transition-colors duration-300 ${
+                      mode === m ? 'text-white' : 'text-fg-soft hover:text-fg'
+                    }`}
+                  >
+                    {m === 'signin' ? 'Sign in' : 'Create account'}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div key={mode} className="rise-in">
               <h1 className="text-2xl text-fg">{isSignUp ? 'Create your account' : 'Welcome back'}</h1>
@@ -264,12 +283,14 @@ export const Login: React.FC = () => {
 
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-subtle">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Passwords are stored encrypted, never in plain text.
+              Passwords are stored only as secure hashes, never in plain text.
             </p>
           </form>
 
           <p className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-xs text-nav-muted">
-            {isSignUp ? (
+            {!signUpAllowed ? (
+              'Need an account? Ask the person who runs this site.'
+            ) : isSignUp ? (
               <>
                 Already have an account?{' '}
                 <button

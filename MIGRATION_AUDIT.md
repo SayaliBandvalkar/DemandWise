@@ -1,5 +1,7 @@
 # DemandWise — Migration Audit & Feature Inventory
 
+> **Historical record (October 2026).** This file describes the Streamlit → React + FastAPI migration as it was then. Page names, test counts, colours and benchmark figures here are out of date. For the current state see [README.md](README.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
+
 **Project ID:** MDS-07  
 **Official Project Title:** Hierarchical Demand Forecasting with Probabilistic Reconciliation and Inventory Decisions  
 **Product Name:** DemandWise — Hierarchical Forecasting & Inventory Intelligence  

@@ -12,6 +12,7 @@ from backend.app.schemas.dataset import (
     GenerateDemoRequest,
     MonthlyTrendPoint,
 )
+from backend.app.core.limits import max_upload_bytes
 from backend.app.services.data_service import DataService
 
 router = APIRouter()
@@ -88,10 +89,24 @@ def generate_demo_dataset(req: GenerateDemoRequest):
 @router.post("/upload")
 async def upload_dataset_csv(file: UploadFile = File(...)):
     """Upload CSV dataset, validate schema, and activate if valid."""
-    if not file.filename.endswith(".csv"):
+    if not (file.filename or "").lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted.")
 
-    content = await file.read()
+    # Read in pieces and stop at the size limit, so a huge file cannot fill the server's memory.
+    limit = max_upload_bytes()
+    chunks, size = [], 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(
+                status_code=413,
+                detail=f"The file is too large. The limit is {limit / (1024 * 1024):g} MB.",
+            )
+        chunks.append(chunk)
+    content = b"".join(chunks)
     result = DataService.upload_dataset(content, file.filename)
     if not result["success"]:
         raise HTTPException(status_code=422, detail=result)
